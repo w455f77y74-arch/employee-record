@@ -149,8 +149,8 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
     </div>
 
     <div class="card notice">
-      <b>重要：</b>目前這個單一 HTML 版本不需要 Excel，也不需要另外安裝 App。
-      資料存在「使用這個網頁的手機」裡。若員工和老闆使用不同手機，兩台手機的資料不會自動同步。
+      <b>重要：</b>紀錄已同步到雲端試算表，不管用哪台手機、哪個瀏覽器開這個網頁，都看得到同一份紀錄。
+      <span id="syncStatus"></span>
     </div>
 
   </section>
@@ -194,7 +194,12 @@ function setPassword(v){
   localStorage.setItem(PASSWORD_KEY,v);
 }
 
-function loadRecords(){
+// ---- 雲端同步（Google 試算表 + Apps Script）----
+// 把 Apps Script 網頁應用程式的部署網址貼在下面，取代 https://script.google.com/macros/s/AKfycby0LjM6ZeDjfbNXnSbOVBKQqkW0y1uarxvlt2vehkxBBsiMbLs8POlxpc_bHMD-Kb-KTA/exec
+const CLOUD_URL="https://script.google.com/macros/s/AKfycby0LjM6ZeDjfbNXnSbOVBKQqkW0y1uarxvlt2vehkxBBsiMbLs8POlxpc_bHMD-Kb-KTA/exec";
+const CLOUD_ENABLED=CLOUD_URL.indexOf("https://")==0;
+
+function loadLocal(){
   try{
     return JSON.parse(localStorage.getItem(KEY)||"[]")
   }catch(e){
@@ -202,8 +207,70 @@ function loadRecords(){
   }
 }
 
+// 記憶體裡的紀錄是唯一真相來源；localStorage 只是離線備份。
+let currentRecords=loadLocal();
+
+function loadRecords(){
+  return currentRecords;
+}
+
 function saveRecords(records){
+  currentRecords=records;
   localStorage.setItem(KEY,JSON.stringify(records))
+}
+
+function setSyncStatus(text){
+  const el=document.getElementById("syncStatus");
+  if(el) el.textContent=text;
+}
+
+async function cloudList(){
+  const r=await fetch(CLOUD_URL+"?action=list");
+  if(!r.ok) throw new Error("cloud list failed");
+  const d=await r.json();
+  if(!d.ok) throw new Error("cloud list error");
+  return (d.records||[]).map(x=>({
+    id:String(x.id||""),
+    time:String(x.time||""),
+    amount:Number(x.amount||0),
+    phone:String(x.phone||""),
+    createdAt:x.createdAt||""
+  }));
+}
+
+async function cloudPost(body){
+  const r=await fetch(CLOUD_URL,{
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(body)
+  });
+  if(!r.ok) throw new Error("cloud post failed");
+  const d=await r.json();
+  if(!d.ok) throw new Error(d.error||"cloud post error");
+  return d;
+}
+
+// 開頁時從雲端抓最新紀錄，並把本機還沒上傳的舊紀錄補上傳。
+async function syncFromCloud(){
+  if(!CLOUD_ENABLED) return;
+  try{
+    const list=await cloudList();
+    const ids=new Set(list.map(x=>x.id));
+    const missing=loadLocal().filter(x=>!ids.has(String(x.id)));
+    for(const rec of missing){
+      await cloudPost({action:"add",id:rec.id,time:rec.time,amount:rec.amount,phone:rec.phone});
+    }
+    const finalList=missing.length ? await cloudList() : list;
+    saveRecords(finalList);
+    setSyncStatus("已同步到雲端。");
+    updateStaffCount();
+    renderRecentRecords();
+    if(!document.getElementById("managerPage").classList.contains("hidden")){
+      renderManager();
+    }
+  }catch(e){
+    setSyncStatus("雲端同步失敗，先顯示本機備份。");
+  }
 }
 
 function pad(n){
@@ -265,7 +332,7 @@ function clearForm(){
 }
 
 
-function addRecord(){
+async function addRecord(){
 
   const time=document.getElementById("workTime").value;
   const rawAmount=document.getElementById("amount").value.trim();
@@ -311,6 +378,15 @@ function addRecord(){
 
   updateStaffCount();
   renderRecentRecords();
+
+  if(CLOUD_ENABLED){
+    try{
+      await cloudPost({action:"add",id:records[0].id,time:records[0].time,amount:records[0].amount,phone:records[0].phone});
+      setSyncStatus("已同步到雲端。");
+    }catch(e){
+      setSyncStatus("已存到本機，但雲端同步失敗，請檢查網路後重新整理。");
+    }
+  }
 
 }
 
@@ -632,7 +708,7 @@ function renderManager(){
 }
 
 
-function deleteOne(id){
+async function deleteOne(id){
 
   if(!confirm("確定要刪除這筆紀錄嗎？"))
     return;
@@ -645,10 +721,15 @@ function deleteOne(id){
   updateStaffCount();
   renderRecentRecords();
 
+  if(CLOUD_ENABLED){
+    try{ await cloudPost({action:"delete",id:id}); }
+    catch(e){ alert("本機已刪除，但雲端刪除失敗，請重新整理後再試一次。"); }
+  }
+
 }
 
 
-function deleteAll(){
+async function deleteAll(){
 
   const records=loadRecords();
 
@@ -660,11 +741,16 @@ function deleteAll(){
     )
   ){
 
-    localStorage.removeItem(KEY);
+    saveRecords([]);
 
     renderManager();
     updateStaffCount();
     renderRecentRecords();
+
+    if(CLOUD_ENABLED){
+      try{ await cloudPost({action:"clear"}); }
+      catch(e){ alert("本機已清除，但雲端清除失敗，請重新整理後再試一次。"); }
+    }
 
   }
 
@@ -740,6 +826,7 @@ function exportCSV(){
 
 updateStaffCount();
 renderRecentRecords();
+syncFromCloud();
 
 </script>
 </body>
