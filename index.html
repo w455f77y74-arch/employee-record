@@ -256,7 +256,7 @@ async function syncFromCloud(){
   try{
     const list=await cloudList();
     const ids=new Set(list.map(x=>x.id));
-    const missing=loadLocal().filter(x=>!ids.has(String(x.id)));
+    const missing=loadLocal().filter(x=>!ids.has(String(x.id)) && !String(x.id).startsWith("test-"));
     for(const rec of missing){
       await cloudPost({action:"add",id:rec.id,time:rec.time,amount:rec.amount,phone:rec.phone});
     }
@@ -299,6 +299,14 @@ function fmtTime(v){
          pad(d.getDate())+" "+
          pad(d.getHours())+":"+
          pad(d.getMinutes());
+}
+
+// 只顯示幾點幾分（當天使用，不需要日期）
+function fmtTimeShort(v){
+  if(!v)return "";
+  const d=new Date(v);
+  if(Number.isNaN(d.getTime())) return "";
+  return pad(d.getHours())+":"+pad(d.getMinutes());
 }
 
 function money(n){
@@ -456,8 +464,7 @@ function renderRecentRecords(){
 
       <div class="record-meta">
 
-        時間：
-        ${escapeHtml(fmtTime(r.time))}
+        ${escapeHtml(fmtTimeShort(r.time))}
         <br>
 
         電話末三碼：
@@ -680,8 +687,7 @@ function renderManager(){
 
       <div class="record-meta">
 
-        時間：
-        ${escapeHtml(fmtTime(r.time))}
+        ${escapeHtml(fmtTimeShort(r.time))}
         <br>
 
         電話末三碼：
