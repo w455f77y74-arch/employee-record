@@ -250,18 +250,13 @@ async function cloudPost(body){
   return d;
 }
 
-// 開頁時從雲端抓最新紀錄，並把本機還沒上傳的舊紀錄補上傳。
+// 開頁時從雲端抓最新紀錄。雲端是唯一真相來源：直接用雲端清單覆蓋本機，
+// 不把本機多出來的紀錄傳回雲端，否則在別台手機刪掉的紀錄會被這台手機的快取復活、還會重複。
 async function syncFromCloud(){
   if(!CLOUD_ENABLED) return;
   try{
     const list=await cloudList();
-    const ids=new Set(list.map(x=>x.id));
-    const missing=loadLocal().filter(x=>!ids.has(String(x.id)) && !String(x.id).startsWith("test-"));
-    for(const rec of missing){
-      await cloudPost({action:"add",id:rec.id,time:rec.time,amount:rec.amount,phone:rec.phone});
-    }
-    const finalList=missing.length ? await cloudList() : list;
-    saveRecords(finalList);
+    saveRecords(list);
     setSyncStatus("已同步到雲端。");
     updateStaffCount();
     renderRecentRecords();
