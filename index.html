@@ -833,6 +833,11 @@ function exportCSV(){
 updateStaffCount();
 renderRecentRecords();
 syncFromCloud();
+// 切回分頁、回到視窗時馬上從雲端同步一次。
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden) syncFromCloud();
+});
+window.addEventListener("focus", syncFromCloud);
 
 </script>
 </body>
