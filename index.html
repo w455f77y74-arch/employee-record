@@ -838,6 +838,8 @@ document.addEventListener("visibilitychange", function(){
   if(!document.hidden) syncFromCloud();
 });
 window.addEventListener("focus", syncFromCloud);
+// 網頁開著不動時，每 30 秒在背景安靜同步一次（只更新清單，不重新整理頁面）。
+setInterval(syncFromCloud, 30 * 1000);
 
 </script>
 </body>
