@@ -79,7 +79,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <div class="card form-bottom">
       <div class="row">
         <div>
-          <label for="amount">金額 <span id="amountPreview" style="color:#dc2626;font-weight:800;font-size:16px"></span></label>
+          <label for="amount">金額</label>
           <input id="amount" class="amount-input" type="text" readonly placeholder="例如 120+80" onclick="showKeypad()">
         </div>
 
@@ -89,6 +89,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
         </div>
       </div>
 
+      <div id="amountPreview" style="color:#dc2626;font-weight:800;font-size:20px;min-height:24px;text-align:right"></div>
       <div id="amountKeypad" style="display:none;margin-top:10px">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
           <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('7')">7</button>
