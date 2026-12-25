@@ -63,6 +63,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
 .footer{text-align:center;color:#9ca3af;font-size:12px;margin-top:20px}
 @media(min-width:600px){.modal{align-items:center}.modalbox{border-radius:22px}}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#recentRecords{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#recentRecords::-webkit-scrollbar{display:none}.recent-page{flex:0 0 100%;scroll-snap-align:start;padding-right:2px}
 #amountKeypad button{height:auto;min-height:58px;display:flex;align-items:center;justify-content:center;padding:0}
 </style>
 </head>
@@ -107,8 +108,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     </div>
 
     <div class="card">
-      <b>最近 5 筆訂單</b>
-      <div id="recentRecords"></div>
+      <b>最近 15 筆訂單</b> <span class="muted">← 左右滑看下一頁</span>
+      <div id="recentRecords"></div><div id="recentDots" style="text-align:center;font-size:10px;letter-spacing:4px;color:#9ca3af;margin-top:4px"></div>
     </div>
 
     <div class="card manager-bottom">
@@ -475,7 +476,7 @@ function recordColor(index,phone){
 
 function renderRecentRecords(){
 
-  const records=loadRecords().slice(0,5);
+  const records=loadRecords().slice(0,15);
   const box=document.getElementById("recentRecords");
 
   if(!records.length){
@@ -486,7 +487,8 @@ function renderRecentRecords(){
     return;
   }
 
-  box.innerHTML=records.map((r,i)=>{
+  const prevScroll=box.scrollLeft;
+  const items=records.map((r,i)=>{
 
     const color=recordColor(i,r.phone);
 
@@ -525,7 +527,21 @@ function renderRecentRecords(){
 
     </div>`;
 
-  }).join("");
+  });
+  let pages="";
+  for(let p=0;p<items.length;p+=5){
+    pages+='<div class="recent-page">'+items.slice(p,p+5).join("")+'</div>';
+  }
+  box.innerHTML=pages;
+  box.scrollLeft=prevScroll;
+  const dots=document.getElementById("recentDots");
+  const pageCount=Math.ceil(items.length/5);
+  function drawDots(){
+    const cur=box.clientWidth?Math.round(box.scrollLeft/box.clientWidth):0;
+    dots.textContent=Array.from({length:pageCount},(_,i)=>i===cur?"●":"○").join("");
+  }
+  box.onscroll=drawDots;
+  drawDots();
 
 }
 
@@ -709,7 +725,8 @@ function renderManager(){
     return;
   }
 
-  box.innerHTML=records.map((r,i)=>{
+  const prevScroll=box.scrollLeft;
+  const items=records.map((r,i)=>{
 
     const color=recordColor(i,r.phone);
 
