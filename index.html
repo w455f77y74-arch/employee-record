@@ -334,7 +334,7 @@ document.getElementById("amount")
 
 /* 金額計算機：支援 120+80、75×2、200-30 這類算式 */
 function calcAmount(raw){
-  const s=String(raw||"").replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/\s/g,"");
+  const s=String(raw||"").replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/\s/g,"").replace(/[+\-*/]+$/,"");
   if(!s||!/^[0-9+\-*/.()]+$/.test(s)) return NaN;
   try{
     const v=Function('"use strict";return('+s+')')();
@@ -352,6 +352,8 @@ function hideKeypad(){
 
 function keypadInput(ch){
   const el=document.getElementById("amount");
+  const cur=el.value.trim();
+  if((ch==="0"||ch==="00")&&(cur===""||cur.endsWith("+"))) return;
   el.value=el.value.trim()+ch;
   el.scrollLeft=el.scrollWidth;
   updateAmountPreview();
