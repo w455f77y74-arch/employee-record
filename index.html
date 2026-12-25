@@ -62,6 +62,7 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
 .modalbox h2{margin:0 0 12px;font-size:20px}
 .footer{text-align:center;color:#9ca3af;font-size:12px;margin-top:20px}
 @media(min-width:600px){.modal{align-items:center}.modalbox{border-radius:22px}}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 
@@ -90,22 +91,22 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
 
       <div id="amountKeypad" style="display:none;margin-top:10px">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('7')">7</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('8')">8</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('9')">9</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onclick="keypadInput('+')">＋</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('4')">4</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('5')">5</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('6')">6</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onclick="keypadInput('-')">－</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('1')">1</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('2')">2</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('3')">3</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onclick="keypadInput('×')">×</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('0')">0</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('00')">00</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadBackspace()">⌫</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:16px" onclick="hideKeypad()">收起</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('7')">7</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('8')">8</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('9')">9</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onpointerdown="event.preventDefault();keypadInput('+')">＋</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('4')">4</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('5')">5</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('6')">6</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onpointerdown="event.preventDefault();keypadInput('-')">－</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('1')">1</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('2')">2</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('3')">3</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onpointerdown="event.preventDefault();keypadInput('×')">×</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('0')">0</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('00')">00</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadBackspace()">⌫</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:16px" onpointerdown="event.preventDefault();hideKeypad()">收起</button>
         </div>
       </div>
 
@@ -113,12 +114,6 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
         <button class="primary add-record" onclick="addRecord()">＋ 新增紀錄</button>
         <button class="light clear-record" onclick="clearForm()">清空輸入</button>
       </div>
-    </div>
-
-    <div class="card stat-card">
-      <b>今日已新增紀錄</b>
-      <div id="staffCount" class="stat">0</div>
-      <div class="muted">員工頁只顯示紀錄筆數，不顯示總金額。</div>
     </div>
 
     <div class="card">
@@ -563,7 +558,7 @@ function updateStaffCount(){
 
   }).length;
 
-  document.getElementById("staffCount").textContent=count;
+  const sc=document.getElementById("staffCount"); if(sc) sc.textContent=count;
 
 }
 
