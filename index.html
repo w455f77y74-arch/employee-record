@@ -90,24 +90,12 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
       </div>
 
       <div id="amountPreview" style="color:#dc2626;font-weight:800;font-size:20px;min-height:24px;text-align:left"></div>
-      <div id="amountKeypad" style="display:none;margin-top:10px">
+      <div id="amountKeypad" style="display:none;margin-top:6px">
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('7')">7</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('8')">8</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('9')">9</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onpointerdown="event.preventDefault();keypadInput('+')">＋</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('4')">4</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('5')">5</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('6')">6</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onpointerdown="event.preventDefault();keypadInput('-')">－</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('1')">1</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('2')">2</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('3')">3</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onpointerdown="event.preventDefault();keypadInput('×')">×</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('0')">0</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadInput('00')">00</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:20px" onpointerdown="event.preventDefault();keypadBackspace()">⌫</button>
-          <button type="button" class="light" style="padding:12px 0;font-size:16px" onpointerdown="event.preventDefault();hideKeypad()">收起</button>
+          <button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('7')">7</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('8')">8</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('9')">9</button><button type="button" class="light" style="padding:16px 0;font-size:24px;font-weight:800;color:#dc2626;grid-row:span 2;display:flex;align-items:center;justify-content:center;font-size:32px" onpointerdown="event.preventDefault();keypadInput('+')">＋</button>
+          <button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('4')">4</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('5')">5</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('6')">6</button>
+          <button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('1')">1</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('2')">2</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('3')">3</button><button type="button" class="light" style="padding:16px 0;font-size:24px;grid-row:span 2;display:flex;align-items:center;justify-content:center" onpointerdown="event.preventDefault();keypadBackspace()">⌫</button>
+          <button type="button" class="light" style="padding:16px 0;font-size:24px;grid-column:span 2" onpointerdown="event.preventDefault();keypadInput('0')">0</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('00')">00</button>
         </div>
       </div>
 
