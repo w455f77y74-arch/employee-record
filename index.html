@@ -78,8 +78,13 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
     <div class="card form-bottom">
       <div class="row">
         <div>
-          <label for="amount">金額</label>
-          <input id="amount" class="amount-input" type="number" inputmode="decimal" min="0" step="1" placeholder="例如 500">
+          <label for="amount">金額 <span id="amountPreview" style="color:#dc2626;font-weight:700"></span></label>
+          <input id="amount" class="amount-input" type="text" inputmode="decimal" placeholder="例如 120+80">
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <button type="button" class="light" style="flex:1;padding:6px 0;font-size:16px" onclick="appendOperator('+')">＋</button>
+            <button type="button" class="light" style="flex:1;padding:6px 0;font-size:16px" onclick="appendOperator('-')">－</button>
+            <button type="button" class="light" style="flex:1;padding:6px 0;font-size:16px" onclick="appendOperator('×')">×</button>
+          </div>
         </div>
 
         <div>
@@ -325,10 +330,43 @@ function refreshTimeOnAmount(){
 document.getElementById("amount")
   .addEventListener("input",refreshTimeOnAmount);
 
+/* 金額計算機：支援 120+80、75×2、200-30 這類算式 */
+function calcAmount(raw){
+  const s=String(raw||"").replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/\s/g,"");
+  if(!s||!/^[0-9+\-*/.()]+$/.test(s)) return NaN;
+  try{
+    const v=Function('"use strict";return('+s+')')();
+    return (typeof v==="number"&&Number.isFinite(v))?Math.round(v):NaN;
+  }catch(e){ return NaN; }
+}
+
+function appendOperator(op){
+  const el=document.getElementById("amount");
+  el.value=el.value.trim()+op;
+  el.focus();
+  updateAmountPreview();
+  refreshTimeOnAmount();
+}
+
+function updateAmountPreview(){
+  const raw=document.getElementById("amount").value.trim();
+  const preview=document.getElementById("amountPreview");
+  if(/[+\-×xX÷*/]/.test(raw)){
+    const v=calcAmount(raw);
+    preview.textContent=Number.isFinite(v)?("＝ "+money(v)):"";
+  }else{
+    preview.textContent="";
+  }
+}
+
+document.getElementById("amount")
+  .addEventListener("input",updateAmountPreview);
+
 
 function clearForm(){
 
   document.getElementById("amount").value="";
+  document.getElementById("amountPreview").textContent="";
   document.getElementById("phone3").value="";
   document.getElementById("workTime").value=nowLocal();
 
@@ -339,7 +377,7 @@ async function addRecord(){
 
   const time=document.getElementById("workTime").value;
   const rawAmount=document.getElementById("amount").value.trim();
-  const amount=Number(rawAmount);
+  const amount=calcAmount(rawAmount);
   const phone=document.getElementById("phone3").value.trim();
 
   if(!rawAmount){
