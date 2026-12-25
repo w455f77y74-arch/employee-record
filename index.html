@@ -79,17 +79,33 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
       <div class="row">
         <div>
           <label for="amount">金額 <span id="amountPreview" style="color:#dc2626;font-weight:700"></span></label>
-          <input id="amount" class="amount-input" type="text" inputmode="decimal" placeholder="例如 120+80">
-          <div style="display:flex;gap:6px;margin-top:6px">
-            <button type="button" class="light" style="flex:1;padding:6px 0;font-size:16px" onclick="appendOperator('+')">＋</button>
-            <button type="button" class="light" style="flex:1;padding:6px 0;font-size:16px" onclick="appendOperator('-')">－</button>
-            <button type="button" class="light" style="flex:1;padding:6px 0;font-size:16px" onclick="appendOperator('×')">×</button>
-          </div>
+          <input id="amount" class="amount-input" type="text" readonly placeholder="例如 120+80" onclick="showKeypad()">
         </div>
 
         <div>
           <label for="phone3">電話末三碼</label>
           <input id="phone3" class="phone-input" type="text" inputmode="numeric" maxlength="3" placeholder="末三碼">
+        </div>
+      </div>
+
+      <div id="amountKeypad" style="display:none;margin-top:10px">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('7')">7</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('8')">8</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('9')">9</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onclick="keypadInput('+')">＋</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('4')">4</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('5')">5</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('6')">6</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onclick="keypadInput('-')">－</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('1')">1</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('2')">2</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('3')">3</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px;font-weight:700;color:#dc2626" onclick="keypadInput('×')">×</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('0')">0</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadInput('00')">00</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:20px" onclick="keypadBackspace()">⌫</button>
+          <button type="button" class="light" style="padding:12px 0;font-size:16px" onclick="hideKeypad()">收起</button>
         </div>
       </div>
 
@@ -340,12 +356,25 @@ function calcAmount(raw){
   }catch(e){ return NaN; }
 }
 
-function appendOperator(op){
+function showKeypad(){
+  document.getElementById("amountKeypad").style.display="block";
+}
+
+function hideKeypad(){
+  document.getElementById("amountKeypad").style.display="none";
+}
+
+function keypadInput(ch){
   const el=document.getElementById("amount");
-  el.value=el.value.trim()+op;
-  el.focus();
+  el.value=el.value.trim()+ch;
   updateAmountPreview();
   refreshTimeOnAmount();
+}
+
+function keypadBackspace(){
+  const el=document.getElementById("amount");
+  el.value=el.value.trim().slice(0,-1);
+  updateAmountPreview();
 }
 
 function updateAmountPreview(){
@@ -367,6 +396,7 @@ function clearForm(){
 
   document.getElementById("amount").value="";
   document.getElementById("amountPreview").textContent="";
+  hideKeypad();
   document.getElementById("phone3").value="";
   document.getElementById("workTime").value=nowLocal();
 
