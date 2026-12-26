@@ -247,13 +247,20 @@ async function cloudList(){
   if(!r.ok) throw new Error("cloud list failed");
   const d=await r.json();
   if(!d.ok) throw new Error("cloud list error");
-  return (d.records||[]).map(x=>({
+  const list=(d.records||[]).map(x=>({
     id:String(x.id||""),
     time:String(x.time||""),
     amount:Number(x.amount||0),
     phone:String(x.phone||""),
     createdAt:x.createdAt||""
   }));
+  // 固定照新增順序排（新到舊），修改末三碼不會改變排序
+  const idTime=id=>{const n=parseInt(String(id).slice(0,8),36);return Number.isFinite(n)?n:0;};
+  list.sort((a,b)=>{
+    if(a.time!==b.time) return a.time<b.time?1:-1;
+    return idTime(b.id)-idTime(a.id);
+  });
+  return list;
 }
 
 async function cloudPost(body){
