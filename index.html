@@ -521,7 +521,7 @@ function renderRecentRecords(){
         <br>
 
         電話末三碼：
-        <span class="recent-phone${cls}"${style}>
+        <span class="recent-phone${cls}"${style} onclick="editPhone('${r.id}')" title="點一下修改末三碼">
           ${r.phone ? escapeHtml(r.phone) : '未填'}
         </span>
 
@@ -547,6 +547,29 @@ function renderRecentRecords(){
 
 }
 
+
+async function editPhone(id){
+  const records=loadRecords();
+  const r=records.find(x=>x.id===id);
+  if(!r) return;
+  const v=prompt("修改電話末三碼（3 個數字，留空清除）", r.phone||"");
+  if(v===null) return;
+  const phone=v.trim();
+  if(phone && !/^\d{3}$/.test(phone)){ alert("請輸入 3 個數字，或留空"); return; }
+  if(phone===(r.phone||"")) return;
+  r.phone=phone;
+  saveRecords(records);
+  renderRecentRecords();
+  if(CLOUD_ENABLED){
+    try{
+      await cloudPost({action:"delete",id:r.id});
+      await cloudPost({action:"add",id:r.id,time:r.time,amount:r.amount,phone:r.phone});
+      setSyncStatus("已同步到雲端。");
+    }catch(e){
+      setSyncStatus("末三碼已改，但雲端同步失敗，請檢查網路後重新整理確認。");
+    }
+  }
+}
 
 function updateStaffCount(){
 
