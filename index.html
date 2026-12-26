@@ -87,7 +87,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
         <div>
           <label for="phone3">電話末三碼</label>
-          <input id="phone3" class="phone-input" type="text" inputmode="numeric" maxlength="3" placeholder="末三碼" onfocus="hideKeypad()" onclick="hideKeypad()">
+          <input id="phone3" class="phone-input" type="text" readonly maxlength="3" placeholder="末三碼" onclick="showPhoneKeypad()">
         </div>
       </div>
 
@@ -98,6 +98,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
           <button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('4')">4</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('5')">5</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('6')">6</button>
           <button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('1')">1</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('2')">2</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('3')">3</button>
           <button type="button" class="light" style="padding:16px 0;font-size:24px;grid-column:span 2" onpointerdown="event.preventDefault();keypadInput('0')">0</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();keypadInput('00')">00</button><button type="button" class="light" style="padding:16px 0;font-size:24px" onpointerdown="event.preventDefault();keypadBackspace()">⌫</button>
+        </div>
+      </div>
+
+      <div id="phoneKeypad" style="display:none;margin-top:6px">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+          <button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('7')">7</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('8')">8</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('9')">9</button>
+          <button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('4')">4</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('5')">5</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('6')">6</button>
+          <button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('1')">1</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('2')">2</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('3')">3</button>
+          <button type="button" class="light" style="padding:16px 0;font-size:20px;" onpointerdown="event.preventDefault();phoneKeypadClear()">清除</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadInput('0')">0</button><button type="button" class="light" style="padding:16px 0;font-size:28px;" onpointerdown="event.preventDefault();phoneKeypadBackspace()">⌫</button>
         </div>
       </div>
 
@@ -361,11 +370,33 @@ function calcAmount(raw){
 }
 
 function showKeypad(){
+  document.getElementById("phoneKeypad").style.display="none";
   document.getElementById("amountKeypad").style.display="block";
 }
 
 function hideKeypad(){
   document.getElementById("amountKeypad").style.display="none";
+  document.getElementById("phoneKeypad").style.display="none";
+}
+
+function showPhoneKeypad(){
+  document.getElementById("amountKeypad").style.display="none";
+  document.getElementById("phoneKeypad").style.display="block";
+}
+
+function phoneKeypadInput(ch){
+  const el=document.getElementById("phone3");
+  if(el.value.length>=3) return;
+  el.value=el.value+ch;
+}
+
+function phoneKeypadBackspace(){
+  const el=document.getElementById("phone3");
+  el.value=el.value.slice(0,-1);
+}
+
+function phoneKeypadClear(){
+  document.getElementById("phone3").value="";
 }
 
 function keypadInput(ch){
