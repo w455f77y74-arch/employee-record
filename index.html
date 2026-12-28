@@ -188,8 +188,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <div id="amountModal" class="modal hidden">
   <div class="modalbox">
     <h2>修改價錢</h2>
-    <input id="amountEdit" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="新的金額" style="font-size:28px;text-align:center;height:60px">
+    <input id="amountEdit" type="text" readonly placeholder="新的金額，可打 120+80" style="font-size:28px;text-align:right;height:60px">
+    <div id="amountEditPreview" style="color:#dc2626;font-size:24px;font-weight:800;text-align:left;min-height:32px"></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+      <button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('7')">7</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('8')">8</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('9')">9</button><button type="button" class="light" style="padding:16px 0;font-size:24px;grid-row:span 3;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#dc2626" onpointerdown="event.preventDefault();amountKeypadInput('+')">＋</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('4')">4</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('5')">5</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('6')">6</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('1')">1</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('2')">2</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('3')">3</button><button type="button" class="light" style="padding:16px 0;font-size:24px;grid-column:span 2" onpointerdown="event.preventDefault();amountKeypadInput('0')">0</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadInput('00')">00</button><button type="button" class="light" style="padding:16px 0;font-size:24px;" onpointerdown="event.preventDefault();amountKeypadBackspace()">⌫</button>
+    </div>
     <div class="toolbar" style="margin-top:12px">
+      <button class="light" onclick="amountKeypadClear()">清空</button>
       <button class="primary" onclick="saveAmountEdit()">確定</button>
       <button class="light" onclick="closeAmountModal()">取消</button>
     </div>
@@ -891,8 +896,35 @@ function editAmount(id){
   if(!r) return;
   amountEditId=id;
   document.getElementById("amountEdit").value=r.amount;
+  updateAmountEditPreview();
   document.getElementById("amountModal").classList.remove("hidden");
-  setTimeout(()=>{const el=document.getElementById("amountEdit");el.focus();el.select();},100);
+}
+function amountKeypadInput(ch){
+  const el=document.getElementById("amountEdit");
+  const cur=el.value.trim();
+  if((ch==="0"||ch==="00")&&(cur===""||cur.endsWith("+"))) return;
+  el.value=cur+ch;
+  el.scrollLeft=el.scrollWidth;
+  updateAmountEditPreview();
+}
+function amountKeypadBackspace(){
+  const el=document.getElementById("amountEdit");
+  el.value=el.value.trim().slice(0,-1);
+  updateAmountEditPreview();
+}
+function amountKeypadClear(){
+  document.getElementById("amountEdit").value="";
+  updateAmountEditPreview();
+}
+function updateAmountEditPreview(){
+  const raw=document.getElementById("amountEdit").value.trim();
+  const preview=document.getElementById("amountEditPreview");
+  if(/[+\-×xX÷*/]/.test(raw)){
+    const v=calcAmount(raw);
+    preview.textContent=Number.isFinite(v)?("＝ "+money(v)):"";
+  }else{
+    preview.textContent="";
+  }
 }
 function closeAmountModal(){
   document.getElementById("amountModal").classList.add("hidden");
@@ -903,8 +935,8 @@ async function saveAmountEdit(){
   const r=records.find(x=>x.id===amountEditId);
   if(!r){ closeAmountModal(); return; }
   const v=document.getElementById("amountEdit").value.trim();
-  const amount=Number(v);
-  if(!v || !Number.isFinite(amount) || amount<=0 || !Number.isInteger(amount)){ alert("請輸入正確的金額（正整數）"); return; }
+  const amount=calcAmount(v);
+  if(!v || !Number.isFinite(amount) || amount<=0){ alert("請輸入正確的金額"); return; }
   closeAmountModal();
   if(amount===Number(r.amount)) return;
   r.amount=amount;
