@@ -65,6 +65,8 @@ hr{border:0;border-top:1px solid var(--line);margin:15px 0}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #recentRecords{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}#recentRecords::-webkit-scrollbar{display:none}.recent-page{flex:0 0 100%;scroll-snap-align:start;padding-right:2px}
 #amountKeypad button{height:auto;min-height:58px;display:flex;align-items:center;justify-content:center;padding:0}
+#faButton{position:fixed;right:16px;bottom:96px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f87171,#dc2626 65%,#991b1b);color:#fff;font-size:32px;font-weight:950;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(220,38,38,.45),inset 0 0 0 3px rgba(255,255,255,.35);z-index:30;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#faButton.fa-on{background:radial-gradient(circle at 35% 30%,#fbbf24,#dc2626 70%,#991b1b);box-shadow:0 6px 22px rgba(220,38,38,.65),inset 0 0 0 3px #fde68a}
 </style>
 </head>
 
@@ -141,7 +143,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
       <hr>
 
-      <div class="row">
+      <div class="row hidden" id="managerStats">
         <div>
           <div class="muted">總筆數</div>
           <div id="totalCount" class="stat">0</div>
@@ -170,6 +172,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     </div>
 
   </section>
+
+  <div id="faButton" class="hidden" role="button" aria-label="顯示或隱藏總筆數與總金額">發</div>
 
   <div class="footer">員工記錄手機 App｜單一 HTML 版本</div>
 </main>
@@ -718,6 +722,9 @@ function checkPassword(){
       .classList
       .remove("hidden");
 
+    hideManagerStats();
+    document.getElementById("faButton").classList.remove("hidden");
+
     renderManager();
 
   }else{
@@ -787,6 +794,9 @@ document
 
 function backToStaff(){
 
+  hideManagerStats();
+  document.getElementById("faButton").classList.add("hidden");
+
   document
     .getElementById("managerPage")
     .classList
@@ -800,6 +810,38 @@ function backToStaff(){
   updateStaffCount();
 
 }
+
+
+function hideManagerStats(){
+  document.getElementById("managerStats").classList.add("hidden");
+  document.getElementById("faButton").classList.remove("fa-on");
+}
+function toggleManagerStats(){
+  const s=document.getElementById("managerStats");
+  const on=s.classList.contains("hidden");
+  s.classList.toggle("hidden",!on);
+  document.getElementById("faButton").classList.toggle("fa-on",on);
+}
+(function(){
+  const btn=document.getElementById("faButton");
+  let sx=0,sy=0,ox=0,oy=0,moved=false;
+  btn.addEventListener("pointerdown",e=>{
+    sx=e.clientX;sy=e.clientY;moved=false;
+    const r=btn.getBoundingClientRect();ox=r.left;oy=r.top;
+    btn.setPointerCapture(e.pointerId);
+  });
+  btn.addEventListener("pointermove",e=>{
+    if(!e.buttons)return;
+    const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)+Math.abs(dy)>8)moved=true;
+    if(moved){
+      btn.style.left=Math.min(Math.max(4,ox+dx),innerWidth-66)+"px";
+      btn.style.top=Math.min(Math.max(4,oy+dy),innerHeight-66)+"px";
+      btn.style.right="auto";btn.style.bottom="auto";
+    }
+  });
+  btn.addEventListener("pointerup",()=>{ if(!moved)toggleManagerStats(); });
+})();
 
 
 function renderManager(){
