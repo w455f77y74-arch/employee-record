@@ -126,14 +126,20 @@ function readOrders() {
     if (!r[0]) continue;
     let items = [];
     try { items = JSON.parse(r[5]); } catch (e) {}
+    let ph = String(r[2]);
+    if (/^9\d{8}$/.test(ph)) ph = "0" + ph;
+    const dv = r[3] instanceof Date ? Utilities.formatDate(r[3], TZ, "yyyy-MM-dd") : String(r[3]);
+    const tv = r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, "HH:mm") : String(r[4]).slice(0, 5);
+    const cav = r[10] instanceof Date ? Utilities.formatDate(r[10], TZ, "yyyy-MM-dd HH:mm:ss") : String(r[10] || "");
+    const cbv = r[11] instanceof Date ? Utilities.formatDate(r[11], TZ, "yyyy-MM-dd HH:mm:ss") : String(r[11] || "");
     out.push({
       row: i + 1,
-      code: String(r[0]), name: String(r[1]), phone: String(r[2]),
-      date: String(r[3]), time: String(r[4]), items: items,
+      code: String(r[0]), name: String(r[1]), phone: ph,
+      date: dv, time: tv, items: items,
       spice: String(r[6] || "不辣"), total: Number(r[7] || 0),
       status: String(r[8] || "active"),
       transferred: r[9] === true || String(r[9]).toUpperCase() === "TRUE",
-      createdAt: String(r[10] || ""), cancelledAt: String(r[11] || "")
+      createdAt: cav, cancelledAt: cbv
     });
   }
   return out;
@@ -230,7 +236,13 @@ function submitOrder(b) {
     orders.forEach(o => used[o.code] = true);
     let code = "";
     do { code = String(100000 + Math.floor(Math.random() * 900000)); } while (used[code]);
-    ordersSheet().appendRow([code, name, phone, date, time, JSON.stringify(items), spice, total, "active", false, nowTaipeiStr(), ""]);
+    const osh = ordersSheet();
+    osh.appendRow([code, name, phone, date, time, JSON.stringify(items), spice, total, "active", false, nowTaipeiStr(), ""]);
+    const lastRow = osh.getLastRow();
+    osh.getRange(lastRow, 3, 1, 3).setNumberFormat("@");
+    osh.getRange(lastRow, 3).setValue(phone);
+    osh.getRange(lastRow, 4).setValue(date);
+    osh.getRange(lastRow, 5).setValue(time);
     return { ok: true, code: code, total: total };
   } finally {
     lock.releaseLock();
