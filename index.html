@@ -636,9 +636,9 @@ async function savePhoneEdit(){
   const r=records.find(x=>x.id===phoneEditId);
   if(!r){ closePhoneModal(); return; }
   const phone=document.getElementById("phoneEdit").value.trim();
+  if(phone===(r.phone||"")){ closePhoneModal(); return; }
   if(phone && !/^\d{3}$/.test(phone)){ alert("請輸入 3 個數字，或留空"); return; }
   closePhoneModal();
-  if(phone===(r.phone||"")) return;
   r.phone=phone;
   saveRecords(records);
   renderRecentRecords();
