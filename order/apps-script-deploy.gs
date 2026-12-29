@@ -158,6 +158,11 @@ function doGet(e) {
   if (action === "getConfig") {
     return jsonOut({ ok: true, closedDates: getClosedDates(), menu: MENU });
   }
+  if (action === "getBookedTimes") {
+    const date = (e && e.parameter && e.parameter.date) || "";
+    const times = readOrders().filter(o => o.status === "active" && o.date === date).map(o => o.time);
+    return jsonOut({ ok: true, date: date, times: times });
+  }
   return jsonOut({ ok: false, error: "unknown action" });
 }
 
@@ -226,10 +231,10 @@ function submitOrder(b) {
     if (sameDay.filter(o => o.phone === phone).length >= 3) {
       return { ok: false, error: "這個手機號碼今天已經訂了 3 張，超過上限了" };
     }
-    // 與既有訂單至少間隔 10 分鐘
-    const clash = sameDay.some(o => Math.abs(timeToMin(o.time) - tmin) < 10);
+    // 與既有訂單前後 10 分鐘內都不能選（例：17:30 被訂，17:20–17:40 都不行）
+    const clash = sameDay.some(o => Math.abs(timeToMin(o.time) - tmin) <= 10);
     if (clash) {
-      return { ok: false, error: "這個時間跟別人的訂單太接近了（至少要隔 10 分鐘），請改選建議時間", suggestions: findSuggestions(sameDay, tmin) };
+      return { ok: false, error: "這個時間前後 10 分鐘已經有別人的訂單了，請改選建議時間", suggestions: findSuggestions(sameDay, tmin) };
     }
     // 隨機六碼編號（不重複）
     const used = {};
@@ -250,15 +255,10 @@ function submitOrder(b) {
 }
 function findSuggestions(sameDay, tmin) {
   const taken = sameDay.map(o => timeToMin(o.time));
-  const okSlot = m => m >= 17 * 60 && m <= 23 * 60 && taken.every(t => Math.abs(t - m) >= 10);
+  const okSlot = m => m >= 17 * 60 && m <= 23 * 60 && taken.every(t => Math.abs(t - m) > 10);
   const out = [];
-  [tmin - 15, tmin + 15].forEach(m => { if (okSlot(m)) out.push(minToTime(m)); });
-  if (!out.length) {
-    for (let d = 20; d <= 360 && !out.length; d += 5) {
-      if (okSlot(tmin - d)) out.push(minToTime(tmin - d));
-      else if (okSlot(tmin + d)) out.push(minToTime(tmin + d));
-    }
-  }
+  for (let d = 20; d <= 360; d += 10) { if (okSlot(tmin - d)) { out.push(minToTime(tmin - d)); break; } }
+  for (let d = 20; d <= 360; d += 10) { if (okSlot(tmin + d)) { out.push(minToTime(tmin + d)); break; } }
   return out;
 }
 function findOrder(code, phone) {
