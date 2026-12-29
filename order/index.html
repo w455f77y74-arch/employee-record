@@ -249,18 +249,37 @@ function renderDates(){
   // 預設選第一個可選日期
   for(const o of sel.options){ if(!o.disabled){ sel.value=o.value; break; } }
 }
+let bookedTimes=[];
+function timeToMin(t){ const a=t.split(":"); return Number(a[0])*60+Number(a[1]); }
 function renderTimes(){
   const sel=document.getElementById("pickupTime");
+  const prev=sel.value;
   let html="";
   for(let h=17;h<=23;h++){
     for(let m=0;m<60;m+=10){
       if(h===23&&m>0) break;
       const t=pad(h)+":"+pad(m);
-      html+='<option value="'+t+'">'+t+'</option>';
+      const tm=h*60+m;
+      const blocked=bookedTimes.some(bt=>Math.abs(timeToMin(bt)-tm)<=10);
+      const isBooked=bookedTimes.indexOf(t)>=0;
+      html+='<option value="'+t+'"'+(blocked?" disabled":"")+'>'+t+(isBooked?"（已有訂單）":(blocked?"（太接近其他訂單）":""))+'</option>';
     }
   }
   sel.innerHTML=html;
-  sel.value="19:00";
+  if(prev && !sel.querySelector('option[value="'+prev+'"]:disabled')) sel.value=prev;
+  else if(!prev && !sel.querySelector('option[value="19:00"]:disabled')) sel.value="19:00";
+  if(!sel.value){ for(const o of sel.options){ if(!o.disabled){ sel.value=o.value; break; } } }
+}
+async function loadBookedTimes(){
+  const date=document.getElementById("pickupDate").value;
+  bookedTimes=[];
+  renderTimes();
+  if(!date) return;
+  try{
+    const r=await fetch(BACKEND_URL+"?action=getBookedTimes&date="+encodeURIComponent(date));
+    const d=await r.json();
+    if(d.ok&&Array.isArray(d.times)){ bookedTimes=d.times; renderTimes(); }
+  }catch(e){ /* 讀不到已訂時間就照常選，後端送出時會再擋一次 */ }
 }
 function newCaptcha(){
   captchaA=2+Math.floor(Math.random()*8);
@@ -284,6 +303,7 @@ async function loadConfig(){
     if(d.ok&&Array.isArray(d.closedDates)) closedDates=d.closedDates;
   }catch(e){ /* 讀不到店休日就先只擋禮拜日，後端送出時會再驗一次 */ }
   renderDates();
+  loadBookedTimes();
 }
 
 function showMsg(id,text,isErr){
@@ -404,6 +424,7 @@ document.getElementById("spiceRow").addEventListener("click",e=>{
   document.querySelectorAll("#spiceRow button").forEach(x=>x.classList.toggle("on",x===b));
 });
 
+document.getElementById("pickupDate").addEventListener("change",loadBookedTimes);
 renderMenu();
 renderTimes();
 renderDates();
