@@ -1,0 +1,301 @@
+/*************************************************
+ * 旺寶鹹酥雞｜客人預訂點餐 後端（Google Apps Script）
+ * 資料庫：這支程式綁定的 Google 試算表，分頁 orders / config
+ * 部署方式見同資料夾 README.md
+ *************************************************/
+
+// ★ 部署時改成一組只有老闆知道的字串（管理者動作要用它核對身分）
+const OWNER_KEY = "OWNER_KEY_PLACEHOLDER";
+
+const TZ = "Asia/Taipei";
+const SHOP_PHONE = "0925-068-086";
+
+// 店休日預設值（config 分頁沒有資料時用這個，並寫回 config）
+const DEFAULT_CLOSED_DATES = ["2027-01-08", "2027-01-09", "2027-01-10", "2027-01-23", "2027-01-24"];
+
+// 後端菜單（驗算用，不信任前端傳來的價錢）
+const MENU = {
+  "雞排": 75, "鹹酥雞": 60, "紅燒肉": 40, "脆皮肥腸": 120, "雞脖子": 15,
+  "雞胗": 25, "雞屁股": 30, "雞心": 30, "雞皮": 25, "甜不辣": 35,
+  "米血": 30, "米腸": 25, "魚板": 25, "柳葉魚": 40, "芋頭粿": 25,
+  "甜芋籤": 25, "百頁豆腐": 20, "雞蛋豆腐": 70, "台式蘿蔔糕": 25, "港式蘿蔔糕": 20,
+  "貢丸": 30, "花枝丸": 30, "雞塊": 40, "豆干": 20, "豆皮": 40,
+  "皮蛋": 45, "銀絲卷": 25, "湯圓": 30, "薯餅": 15, "地瓜": 30,
+  "小熱狗": 20, "薯條": 30, "脆薯": 40, "杏鮑菇": 30, "青花椰": 30,
+  "青椒": 30, "四季豆": 30, "小黃瓜": 40, "玉米筍": 40,
+  "雞腿(蔥)肉串": 40, "三層肉串": 40
+};
+const SKEWER_NAMES = ["雞腿(蔥)肉串", "三層肉串"];
+const SPICES = ["不辣", "小辣", "中辣", "大辣"];
+
+// ---------- 小工具 ----------
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function pad(n) { return String(n).padStart(2, "0"); }
+function nowTaipeiStr() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm:ss"); }
+function todayTaipeiStr() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"); }
+function parseDateParts(ds) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ds || ""));
+  if (!m) return null;
+  return { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]) };
+}
+function weekdayOf(ds) { // 0=日 1=一 ... 6=六（用 UTC 算，不受伺服器時區影響）
+  const p = parseDateParts(ds); if (!p) return -1;
+  return new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay();
+}
+function dayDiff(fromDs, toDs) {
+  const a = parseDateParts(fromDs), b = parseDateParts(toDs);
+  if (!a || !b) return NaN;
+  return Math.round((Date.UTC(b.y, b.mo - 1, b.d) - Date.UTC(a.y, a.mo - 1, a.d)) / 86400000);
+}
+function timeToMin(t) {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(t || ""));
+  if (!m) return NaN;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+function minToTime(min) { return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
+
+// 肉串混搭最便宜計價（與前端同一個算法）
+function skewerCost(n) {
+  const dp = [0];
+  for (let i = 1; i <= n; i++) {
+    let best = dp[i - 1] + 40;
+    if (i >= 3) best = Math.min(best, dp[i - 3] + 110);
+    if (i >= 4) best = Math.min(best, dp[i - 4] + 150);
+    if (i >= 7) best = Math.min(best, dp[i - 7] + 260);
+    dp[i] = best;
+  }
+  return dp[n];
+}
+// 後端驗算總金額；items 不合法回傳 null
+function computeTotal(items) {
+  if (!Array.isArray(items) || !items.length) return null;
+  let total = 0, skewers = 0;
+  for (const it of items) {
+    const name = String(it && it.name || "");
+    const q = Number(it && it.qty);
+    if (!(name in MENU)) return null;
+    if (!Number.isInteger(q) || q < 1 || q > 99) return null;
+    if (SKEWER_NAMES.indexOf(name) >= 0) skewers += q;
+    else total += MENU[name] * q;
+  }
+  return total + skewerCost(skewers);
+}
+
+// ---------- 試算表 ----------
+function getSheet(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    if (headers) sh.appendRow(headers);
+  }
+  return sh;
+}
+function ordersSheet() {
+  return getSheet("orders", ["code", "name", "phone", "date", "time", "items", "spice", "total", "status", "transferred", "createdAt", "cancelledAt"]);
+}
+function getClosedDates() {
+  const sh = getSheet("config", ["key", "value"]);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "closedDates") {
+      try { const v = JSON.parse(rows[i][1]); if (Array.isArray(v)) return v; } catch (e) {}
+      return DEFAULT_CLOSED_DATES.slice();
+    }
+  }
+  sh.appendRow(["closedDates", JSON.stringify(DEFAULT_CLOSED_DATES)]);
+  return DEFAULT_CLOSED_DATES.slice();
+}
+function setClosedDatesStore(list) {
+  const sh = getSheet("config", ["key", "value"]);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "closedDates") { sh.getRange(i + 1, 2).setValue(JSON.stringify(list)); return; }
+  }
+  sh.appendRow(["closedDates", JSON.stringify(list)]);
+}
+// 讀全部訂單（含列號），status: active / cancelled
+function readOrders() {
+  const sh = ordersSheet();
+  const rows = sh.getDataRange().getValues();
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r[0]) continue;
+    let items = [];
+    try { items = JSON.parse(r[5]); } catch (e) {}
+    out.push({
+      row: i + 1,
+      code: String(r[0]), name: String(r[1]), phone: String(r[2]),
+      date: String(r[3]), time: String(r[4]), items: items,
+      spice: String(r[6] || "不辣"), total: Number(r[7] || 0),
+      status: String(r[8] || "active"),
+      transferred: r[9] === true || String(r[9]).toUpperCase() === "TRUE",
+      createdAt: String(r[10] || ""), cancelledAt: String(r[11] || "")
+    });
+  }
+  return out;
+}
+function publicOrder(o) {
+  return { code: o.code, name: o.name, phone: o.phone, date: o.date, time: o.time, items: o.items, spice: o.spice, total: o.total };
+}
+// 取消期限：現在（台北）要早於取餐日 15:00
+function canCancelNow(o) {
+  return nowTaipeiStr() < (o.date + " 15:00:00");
+}
+
+// ---------- 入口 ----------
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || "";
+  if (action === "getConfig") {
+    return jsonOut({ ok: true, closedDates: getClosedDates(), menu: MENU });
+  }
+  return jsonOut({ ok: false, error: "unknown action" });
+}
+
+function doPost(e) {
+  let body = {};
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return jsonOut({ ok: false, error: "bad json" }); }
+  const action = body.action || "";
+  try {
+    switch (action) {
+      case "submitOrder": return jsonOut(submitOrder(body));
+      case "lookupOrder": return jsonOut(lookupOrder(body));
+      case "cancelOrder": return jsonOut(cancelOrder(body));
+      case "listPendingOrders":
+      case "markTransferred":
+      case "listCancellations":
+      case "setClosedDates": {
+        if (!body.ownerKey || body.ownerKey !== OWNER_KEY) return jsonOut({ ok: false, error: "unauthorized" });
+        if (action === "listPendingOrders") return jsonOut(listPendingOrders());
+        if (action === "markTransferred") return jsonOut(markTransferred(body));
+        if (action === "listCancellations") return jsonOut(listCancellations());
+        return jsonOut(setClosedDatesAction(body));
+      }
+      default: return jsonOut({ ok: false, error: "unknown action" });
+    }
+  } catch (err) {
+    return jsonOut({ ok: false, error: "server error: " + err.message });
+  }
+}
+
+// ---------- 客人動作 ----------
+function submitOrder(b) {
+  // 防機器人：隱藏欄位有值就是機器人；算術題要答對
+  if (b.website) return { ok: false, error: "送出失敗，請再試一次" };
+  const ca = Number(b.captchaA), cb = Number(b.captchaB), ans = Number(b.captchaAnswer);
+  if (!Number.isInteger(ca) || !Number.isInteger(cb) || ca + cb !== ans) {
+    return { ok: false, error: "驗證問題答錯了，請再算一次" };
+  }
+  const name = String(b.name || "").trim();
+  const phone = String(b.phone || "").trim();
+  const date = String(b.date || ""), time = String(b.time || "");
+  const spice = SPICES.indexOf(String(b.spice || "")) >= 0 ? String(b.spice) : "不辣";
+  if (!name) return { ok: false, error: "請輸入姓名（全名）" };
+  if (!/^09\d{8}$/.test(phone)) return { ok: false, error: "手機號碼格式不對，要 09 開頭共 10 碼" };
+
+  // 日期：明天起 30 天內、非禮拜日、非店休日
+  const diff = dayDiff(todayTaipeiStr(), date);
+  if (!Number.isFinite(diff) || diff < 1 || diff > 30) return { ok: false, error: "只接受明天起 30 天內的預訂，不接受當天點餐" };
+  if (weekdayOf(date) === 0) return { ok: false, error: "禮拜日店休，請改選其他日期" };
+  if (getClosedDates().indexOf(date) >= 0) return { ok: false, error: "這天店休，請改選其他日期" };
+
+  // 時間：17:00–23:00
+  const tmin = timeToMin(time);
+  if (!Number.isFinite(tmin) || tmin < 17 * 60 || tmin > 23 * 60) return { ok: false, error: "取餐時間只能選 17:00–23:00" };
+
+  // 價錢：後端驗算
+  const total = computeTotal(b.items);
+  if (total === null) return { ok: false, error: "餐點內容有問題，請重新選一次" };
+  const items = b.items.map(it => ({ name: String(it.name), qty: Number(it.qty), unitPrice: MENU[String(it.name)] }));
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const orders = readOrders();
+    const sameDay = orders.filter(o => o.status === "active" && o.date === date);
+    // 同手機同日最多 3 張（取消的不算）
+    if (sameDay.filter(o => o.phone === phone).length >= 3) {
+      return { ok: false, error: "這個手機號碼今天已經訂了 3 張，超過上限了" };
+    }
+    // 與既有訂單至少間隔 10 分鐘
+    const clash = sameDay.some(o => Math.abs(timeToMin(o.time) - tmin) < 10);
+    if (clash) {
+      return { ok: false, error: "這個時間跟別人的訂單太接近了（至少要隔 10 分鐘），請改選建議時間", suggestions: findSuggestions(sameDay, tmin) };
+    }
+    // 隨機六碼編號（不重複）
+    const used = {};
+    orders.forEach(o => used[o.code] = true);
+    let code = "";
+    do { code = String(100000 + Math.floor(Math.random() * 900000)); } while (used[code]);
+    ordersSheet().appendRow([code, name, phone, date, time, JSON.stringify(items), spice, total, "active", false, nowTaipeiStr(), ""]);
+    return { ok: true, code: code, total: total };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function findSuggestions(sameDay, tmin) {
+  const taken = sameDay.map(o => timeToMin(o.time));
+  const okSlot = m => m >= 17 * 60 && m <= 23 * 60 && taken.every(t => Math.abs(t - m) >= 10);
+  const out = [];
+  [tmin - 15, tmin + 15].forEach(m => { if (okSlot(m)) out.push(minToTime(m)); });
+  if (!out.length) {
+    for (let d = 20; d <= 360 && !out.length; d += 5) {
+      if (okSlot(tmin - d)) out.push(minToTime(tmin - d));
+      else if (okSlot(tmin + d)) out.push(minToTime(tmin + d));
+    }
+  }
+  return out;
+}
+function findOrder(code, phone) {
+  code = String(code || ""); phone = String(phone || "");
+  return readOrders().filter(o => o.code === code && o.phone === phone)[0] || null;
+}
+function lookupOrder(b) {
+  const o = findOrder(b.code, b.phone);
+  if (!o || o.status !== "active") return { ok: false, error: "資料不正確或查無此訂單" };
+  const out = publicOrder(o);
+  out.canCancel = canCancelNow(o);
+  return { ok: true, order: out };
+}
+function cancelOrder(b) {
+  const o = findOrder(b.code, b.phone);
+  if (!o || o.status !== "active") return { ok: false, error: "資料不正確或查無此訂單" };
+  if (!canCancelNow(o)) return { ok: false, error: "已超過線上取消時間，請直接打電話到店裡取消：" + SHOP_PHONE };
+  const sh = ordersSheet();
+  sh.getRange(o.row, 9).setValue("cancelled");
+  sh.getRange(o.row, 12).setValue(nowTaipeiStr());
+  return { ok: true };
+}
+
+// ---------- 管理者動作（要 ownerKey） ----------
+function listPendingOrders() {
+  const list = readOrders()
+    .filter(o => o.status === "active" && !o.transferred)
+    .map(publicOrder);
+  return { ok: true, orders: list };
+}
+function markTransferred(b) {
+  const code = String(b.code || "");
+  const o = readOrders().filter(x => x.code === code)[0];
+  if (!o) return { ok: false, error: "找不到這張訂單" };
+  if (o.transferred) return { ok: true, alreadyTransferred: true };
+  ordersSheet().getRange(o.row, 10).setValue(true);
+  return { ok: true };
+}
+function listCancellations() {
+  const list = readOrders()
+    .filter(o => o.status === "cancelled")
+    .map(o => { const p = publicOrder(o); p.cancelledAt = o.cancelledAt; p.wasTransferred = o.transferred; return p; });
+  return { ok: true, orders: list };
+}
+function setClosedDatesAction(b) {
+  const list = b.closedDates;
+  if (!Array.isArray(list) || list.some(ds => !parseDateParts(ds))) {
+    return { ok: false, error: "closedDates 格式不對，要 YYYY-MM-DD 陣列" };
+  }
+  setClosedDatesStore(list);
+  return { ok: true, closedDates: list };
+}
