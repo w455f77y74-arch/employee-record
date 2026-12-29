@@ -213,9 +213,9 @@ function submitOrder(b) {
   if (weekdayOf(date) === 0) return { ok: false, error: "禮拜日店休，請改選其他日期" };
   if (getClosedDates().indexOf(date) >= 0) return { ok: false, error: "這天店休，請改選其他日期" };
 
-  // 時間：17:00–23:00
+  // 時間：17:10–22:30（店主交代：17:00 做不出來、22:30 之後已收攤）
   const tmin = timeToMin(time);
-  if (!Number.isFinite(tmin) || tmin < 17 * 60 || tmin > 23 * 60) return { ok: false, error: "取餐時間只能選 17:00–23:00" };
+  if (!Number.isFinite(tmin) || tmin < 17 * 60 + 10 || tmin > 22 * 60 + 30 || tmin % 10 !== 0) return { ok: false, error: "取餐時間只能選 17:10–22:30" };
 
   // 價錢：後端驗算
   const total = computeTotal(b.items);
@@ -255,7 +255,7 @@ function submitOrder(b) {
 }
 function findSuggestions(sameDay, tmin) {
   const taken = sameDay.map(o => timeToMin(o.time));
-  const okSlot = m => m >= 17 * 60 && m <= 23 * 60 && taken.every(t => Math.abs(t - m) > 10);
+  const okSlot = m => m >= 17 * 60 + 10 && m <= 22 * 60 + 30 && taken.every(t => Math.abs(t - m) > 10);
   const out = [];
   for (let d = 20; d <= 360; d += 10) { if (okSlot(tmin - d)) { out.push(minToTime(tmin - d)); break; } }
   for (let d = 20; d <= 360; d += 10) { if (okSlot(tmin + d)) { out.push(minToTime(tmin + d)); break; } }

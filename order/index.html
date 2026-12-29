@@ -255,11 +255,10 @@ function renderTimes(){
   const sel=document.getElementById("pickupTime");
   const prev=sel.value;
   let html="";
-  for(let h=17;h<=23;h++){
-    for(let m=0;m<60;m+=10){
-      if(h===23&&m>0) break;
+  for(let tm=17*60+10;tm<=22*60+30;tm+=10){
+    {
+      const h=Math.floor(tm/60), m=tm%60;
       const t=pad(h)+":"+pad(m);
-      const tm=h*60+m;
       const blocked=bookedTimes.some(bt=>Math.abs(timeToMin(bt)-tm)<=10);
       const isBooked=bookedTimes.indexOf(t)>=0;
       html+='<option value="'+t+'"'+(blocked?" disabled":"")+'>'+t+(isBooked?"（已有訂單）":(blocked?"（太接近其他訂單）":""))+'</option>';
