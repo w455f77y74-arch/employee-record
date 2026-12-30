@@ -256,7 +256,7 @@ function renderDates(){
   const sel=document.getElementById("pickupDate");
   const now=new Date();
   let html="";
-  for(let i=1;i<=30;i++){
+  for(let i=1;i<=7;i++){
     const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
     const ds=dateStr(d);
     const isSun=d.getDay()===0;
