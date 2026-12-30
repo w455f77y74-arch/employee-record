@@ -474,6 +474,33 @@ renderTimes();
 renderDates();
 
 loadConfig();
+
+// ===== 訪客紀錄（只統計不重複訪客數，失敗默默忽略，不影響點餐） =====
+(function(){
+  try{
+    if(new URLSearchParams(location.search).get("owner")==="1"){
+      try{ localStorage.setItem("wb_owner","1"); }catch(e){}
+      var bar=document.createElement("div");
+      bar.textContent="店家裝置已設定：這台裝置的瀏覽不會列入訪客計算";
+      bar.style.cssText="background:#12211a;color:#a5d8b6;font-size:13px;letter-spacing:1px;text-align:center;padding:8px 10px;border-bottom:1px solid #1f4030";
+      document.body.insertBefore(bar,document.body.firstChild);
+    }
+    if(localStorage.getItem("wb_owner")==="1") return;
+    var today=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
+    if(localStorage.getItem("wb_ping")===today) return;
+    var vid=localStorage.getItem("wb_vid");
+    if(!vid){
+      vid="v-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+      localStorage.setItem("wb_vid",vid);
+    }
+    localStorage.setItem("wb_ping",today);
+    fetch(BACKEND_URL,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:"pingView",vid:vid})
+    }).catch(function(){});
+  }catch(e){ /* 紀錄失敗就默默忽略 */ }
+})();
 </script>
 </body>
 </html>
