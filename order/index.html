@@ -36,6 +36,9 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 .spice-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .spice-row button{height:52px;border-radius:12px;border:1.5px solid var(--line2);background:#1c1c1f;font-size:18px;font-weight:700;letter-spacing:2px;cursor:pointer;color:#cfccc2;transition:background .15s ease,border-color .15s ease}
 .spice-row button.on{background:var(--red);border-color:var(--red2);color:#fff;box-shadow:0 6px 16px rgba(142,35,35,.45)}
+.title-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.title-row button{height:52px;border-radius:12px;border:1.5px solid var(--line2);background:#1c1c1f;font-size:18px;font-weight:700;letter-spacing:2px;cursor:pointer;color:#cfccc2;transition:background .15s ease,border-color .15s ease}
+.title-row button.on{background:var(--red);border-color:var(--red2);color:#fff;box-shadow:0 6px 16px rgba(142,35,35,.45)}
 .totalbar{position:fixed;left:0;right:0;bottom:0;background:rgba(13,13,15,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid rgba(201,162,39,.35);color:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:10}
 .totalbar .t{flex:1;font-size:13px;letter-spacing:2px;color:var(--muted)}
 .totalbar .t b{font-size:28px;letter-spacing:1px;color:var(--gold);font-weight:900}
@@ -119,8 +122,13 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 
     <div class="card">
       <h2>4. 聯絡資料</h2>
-      <label for="custName">姓名（全名）</label>
-      <input id="custName" type="text" autocomplete="name" placeholder="請輸入全名">
+      <label for="custName">您的姓氏</label>
+      <input id="custName" type="text" autocomplete="family-name" maxlength="4" placeholder="例：陳">
+      <label>稱謂</label>
+      <div class="title-row" id="titleRow">
+        <button type="button" data-title="先生">先生</button>
+        <button type="button" data-title="小姐">小姐</button>
+      </div>
       <label for="custPhone">手機號碼</label>
       <input id="custPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="09 開頭，共 10 碼">
       <!-- 機器人陷阱：真人看不到、也不會填這個欄位 -->
@@ -203,6 +211,7 @@ const SKEWER_NAMES = ["雞腿肉串（有蔥）","雞腿肉串（沒蔥）","三
 
 const qty = {};           // name -> qty
 let spice = "不辣";
+let honorific = "";       // 先生 / 小姐（必選）
 let closedDates = [];     // 從後端 getConfig 讀到的店休日
 
 function pad(n){ return String(n).padStart(2,"0"); }
@@ -347,13 +356,15 @@ let pendingOrder=null;
 function submitOrder(){
   const date=document.getElementById("pickupDate").value;
   const time=document.getElementById("pickupTime").value;
-  const name=document.getElementById("custName").value.trim();
+  const surname=document.getElementById("custName").value.trim();
   const phone=document.getElementById("custPhone").value.trim();
   const items=selectedItems();
   document.getElementById("suggestBox").innerHTML="";
   if(!date||!time){ showMsg("formMsg","請先選取餐日期和時間",true); return; }
   if(!items.length){ showMsg("formMsg","請至少選一樣餐點",true); return; }
-  if(!name){ showMsg("formMsg","請輸入姓名（全名）",true); return; }
+  if(!surname){ showMsg("formMsg","請填寫姓氏",true); return; }
+  if(!honorific){ showMsg("formMsg","請選擇先生或小姐",true); return; }
+  const name=surname+honorific;
   if(!/^09\d{8}$/.test(phone)){ showMsg("formMsg","手機號碼格式不對，要 09 開頭共 10 碼",true); return; }
   // 先跳出提醒視窗，客人按「我了解，確認送出」才真的送出（避免之後因缺品項有爭議）
   pendingOrder={date:date,time:time,name:name,phone:phone,items:items};
@@ -389,7 +400,7 @@ async function doSubmitOrder(p){
     }
     document.getElementById("okCode").textContent=d.code;
     document.getElementById("okSummary").innerHTML=
-      "姓名："+esc(name)+"<br>電話："+esc(phone)+"<br>取餐："+esc(date)+" "+esc(time)+
+      "稱呼："+esc(name)+"<br>電話："+esc(phone)+"<br>取餐："+esc(date)+" "+esc(time)+
       "<br>辣度："+esc(spice)+"<br>品項："+items.map(i=>esc(i.name)+" ×"+i.qty).join("、")+
       "<br>總金額：<b>$"+money(d.total)+"</b>";
     document.getElementById("orderPage").classList.add("hidden");
@@ -438,7 +449,7 @@ async function lookupCancel(){
     if(!d.ok){ showMsg("cancelMsg",d.error||"資料不正確或查無此訂單",true); return; }
     const o=d.order;
     document.getElementById("cancelSummary").innerHTML=
-      "訂單編號："+esc(o.code)+"<br>姓名："+esc(o.name)+"<br>取餐："+esc(o.date)+" "+esc(o.time)+
+      "訂單編號："+esc(o.code)+"<br>稱呼："+esc(o.name)+"<br>取餐："+esc(o.date)+" "+esc(o.time)+
       "<br>辣度："+esc(o.spice)+"<br>品項："+o.items.map(i=>esc(i.name)+" ×"+i.qty).join("、")+
       "<br>總金額：<b>$"+money(o.total)+"</b>";
     document.getElementById("cancelSummary").classList.remove("hidden");
@@ -466,6 +477,12 @@ document.getElementById("spiceRow").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   spice=b.dataset.spice;
   document.querySelectorAll("#spiceRow button").forEach(x=>x.classList.toggle("on",x===b));
+});
+
+document.getElementById("titleRow").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  honorific=b.dataset.title;
+  document.querySelectorAll("#titleRow button").forEach(x=>x.classList.toggle("on",x===b));
 });
 
 document.getElementById("pickupDate").addEventListener("change",loadBookedTimes);
