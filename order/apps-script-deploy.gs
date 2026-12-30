@@ -85,7 +85,7 @@ function computeTotal(items) {
 
 // ---------- 試算表 ----------
 function getSheet(name, headers) {
-  const ss = SpreadsheetApp.openById("1XA4_HzDTa02q_MaP0N8BKw8RAK1Uyn2ya5TmwGMb7wc");
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
@@ -194,12 +194,8 @@ function doPost(e) {
 
 // ---------- 客人動作 ----------
 function submitOrder(b) {
-  // 防機器人：隱藏欄位有值就是機器人；算術題要答對
+  // 防機器人：隱藏欄位有值就是機器人（驗證問題已依店主 2026-12-30 要求移除）
   if (b.website) return { ok: false, error: "送出失敗，請再試一次" };
-  const ca = Number(b.captchaA), cb = Number(b.captchaB), ans = Number(b.captchaAnswer);
-  if (!Number.isInteger(ca) || !Number.isInteger(cb) || ca + cb !== ans) {
-    return { ok: false, error: "驗證問題答錯了，請再算一次" };
-  }
   const name = String(b.name || "").trim();
   const phone = String(b.phone || "").trim();
   const date = String(b.date || ""), time = String(b.time || "");
