@@ -55,6 +55,17 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 .summary b{color:var(--gold)}
 .hp{position:absolute;left:-9999px;top:-9999px;height:1px;width:1px;opacity:0}
 .footer{text-align:center;color:#6f6c66;font-size:12px;letter-spacing:1px;line-height:1.8;margin-top:18px}
+
+/* 送出前強制確認彈窗 */
+#noticeModal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
+#noticeModal.hidden{display:none}
+#noticeModal .box{background:#1d1d20;border:1.5px solid var(--gold);border-radius:18px;max-width:420px;width:100%;padding:24px 22px;color:#f2ead8;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+#noticeModal h3{margin:0 0 12px;font-size:21px;color:var(--gold);letter-spacing:2px}
+#noticeModal p{margin:0 0 20px;font-size:17px;line-height:1.75}
+#noticeModal .row{display:flex;gap:10px}
+#noticeModal button{flex:1;height:52px;border-radius:12px;font-size:17px;font-weight:800;cursor:pointer;border:0}
+#noticeOk{background:var(--red);color:#fff}
+#noticeCancel{background:#333338;color:#cfc9ba}
 </style>
 </head>
 <body>
@@ -117,6 +128,18 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
     <button class="linkbtn" onclick="showCancel()">我要取消訂單</button>
     <div class="footer">旺寶鹹酥雞｜桃園市桃園區大有路 579 號｜電話 0925-068-086</div>
   </section>
+
+  <!-- 送出前提醒彈窗（一定要按確認才會送出） -->
+  <div id="noticeModal" class="hidden">
+    <div class="box">
+      <h3>訂購前小提醒</h3>
+      <p>食材都是當天新鮮準備，品項以當日供應為主。如果您預訂的品項當日剛好沒有了，我們會自動取消那一樣品項（其他品項會照常為您準備），造成不便的地方，還請您多多體諒，謝謝您！</p>
+      <div class="row">
+        <button type="button" id="noticeCancel" onclick="closeNotice()">再想想</button>
+        <button type="button" id="noticeOk" onclick="confirmNotice()">我了解，確認送出</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 成功畫面 -->
   <section id="successPage" class="hidden">
@@ -303,7 +326,8 @@ function showMsg(id,text,isErr){
   el.className="msg "+(text?(isErr?"err":"ok"):"");
 }
 
-async function submitOrder(){
+let pendingOrder=null;
+function submitOrder(){
   const date=document.getElementById("pickupDate").value;
   const time=document.getElementById("pickupTime").value;
   const name=document.getElementById("custName").value.trim();
@@ -314,6 +338,20 @@ async function submitOrder(){
   if(!items.length){ showMsg("formMsg","請至少選一樣餐點",true); return; }
   if(!name){ showMsg("formMsg","請輸入姓名（全名）",true); return; }
   if(!/^09\d{8}$/.test(phone)){ showMsg("formMsg","手機號碼格式不對，要 09 開頭共 10 碼",true); return; }
+  // 先跳出提醒視窗，客人按「我了解，確認送出」才真的送出（避免之後因缺品項有爭議）
+  pendingOrder={date:date,time:time,name:name,phone:phone,items:items};
+  document.getElementById("noticeModal").classList.remove("hidden");
+}
+function closeNotice(){
+  pendingOrder=null;
+  document.getElementById("noticeModal").classList.add("hidden");
+}
+function confirmNotice(){
+  document.getElementById("noticeModal").classList.add("hidden");
+  if(pendingOrder){ const p=pendingOrder; pendingOrder=null; doSubmitOrder(p); }
+}
+async function doSubmitOrder(p){
+  const date=p.date, time=p.time, name=p.name, phone=p.phone, items=p.items;
 
   const btn=document.getElementById("submitBtn");
   btn.disabled=true; btn.textContent="送出中…";
