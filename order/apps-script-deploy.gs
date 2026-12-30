@@ -85,7 +85,7 @@ function computeTotal(items) {
 
 // ---------- 試算表 ----------
 function getSheet(name, headers) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById("1XA4_HzDTa02q_MaP0N8BKw8RAK1Uyn2ya5TmwGMb7wc");
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
