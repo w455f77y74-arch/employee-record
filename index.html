@@ -15,8 +15,11 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans TC",Arial,sans-serif}
-header{background:#111827;color:#fff;padding:10px 18px;position:sticky;top:0;z-index:5;text-align:center}
+header{background:#111827;color:#fff;padding:10px 18px;position:sticky;top:0;z-index:5;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:12px;row-gap:2px}
 .couplet{display:inline-block;background:linear-gradient(180deg,#dc2626,#b91c1c);border:1.5px solid #fbbf24;border-radius:6px;padding:3px 16px;color:#fef3c7;font-family:'Noto Serif TC','PMingLiU',serif;font-size:15px;font-weight:900;letter-spacing:3px;box-shadow:0 2px 8px rgba(220,38,38,.45),inset 0 0 0 1px rgba(251,191,36,.5)}
+#nextPreorder{display:none;white-space:nowrap}
+.np-label{font-size:13px;font-weight:700;color:#fbbf24;vertical-align:middle}
+.np-time{font-size:20px;font-weight:900;color:#fff;vertical-align:middle}
 h1{font-size:22px;margin:0 0 4px}.sub{font-size:13px;opacity:.72}
 main{max-width:620px;margin:auto;padding:7px 9px 20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:5px;box-shadow:0 3px 14px rgba(0,0,0,.04)}
@@ -73,7 +76,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </head>
 
 <body>
-<header><span class="couplet">生意興隆 · 財源廣進</span></header>
+<header><span class="couplet">生意興隆 · 財源廣進</span><span id="nextPreorder"></span></header>
 
 <main>
   <section id="staffPage">
@@ -274,11 +277,39 @@ function setSyncStatus(text){
   if(el) el.textContent=text;
 }
 
+function updateNextPreorder(np){
+  const el=document.getElementById("nextPreorder");
+  if(!el) return;
+  if(!np||!np.date||!np.time){
+    el.innerHTML="";
+    el.style.display="none";
+    return;
+  }
+  const now=new Date();
+  const ymd=(dt)=>dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate());
+  const todayStr=ymd(now);
+  const tomorrowStr=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
+  const timeHtml="<span class=\"np-time\">"+np.time+"</span>";
+  let html="";
+  if(String(np.date)===todayStr){
+    html="<span class=\"np-label\">預訂</span> "+timeHtml;
+  }else if(String(np.date)===tomorrowStr){
+    html="<span class=\"np-label\">明天</span> "+timeHtml+" <span class=\"np-label\">預訂</span>";
+  }else{
+    const parts=String(np.date).split("-");
+    const md=(parts.length===3)?(Number(parts[1])+"/"+Number(parts[2])):String(np.date);
+    html="<span class=\"np-label\">"+md+"</span> "+timeHtml+" <span class=\"np-label\">預訂</span>";
+  }
+  el.innerHTML=html;
+  el.style.display="";
+}
+
 async function cloudList(){
   const r=await fetch(CLOUD_URL+"?action=list&key="+encodeURIComponent(CLOUD_KEY));
   if(!r.ok) throw new Error("cloud list failed");
   const d=await r.json();
   if(!d.ok) throw new Error("cloud list error");
+  updateNextPreorder(d.nextPreorder);
   const list=(d.records||[]).map(x=>({
     id:String(x.id||""),
     time:String(x.time||""),
