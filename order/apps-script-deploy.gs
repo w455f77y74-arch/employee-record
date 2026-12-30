@@ -116,6 +116,26 @@ function setClosedDatesStore(list) {
   }
   sh.appendRow(["closedDates", JSON.stringify(list)]);
 }
+// 黑名單（店主 2026-12-30 要求加）：存在 config 分頁 blacklist 列
+function getBlacklist() {
+  const sh = getSheet("config", ["key", "value"]);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "blacklist") {
+      try { const v = JSON.parse(rows[i][1]); if (Array.isArray(v)) return v.map(String); } catch (e) {}
+      return [];
+    }
+  }
+  return [];
+}
+function setBlacklistStore(list) {
+  const sh = getSheet("config", ["key", "value"]);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "blacklist") { sh.getRange(i + 1, 2).setValue(JSON.stringify(list)); return; }
+  }
+  sh.appendRow(["blacklist", JSON.stringify(list)]);
+}
 // 讀全部訂單（含列號），status: active / cancelled
 function readOrders() {
   const sh = ordersSheet();
@@ -178,11 +198,17 @@ function doPost(e) {
       case "listPendingOrders":
       case "markTransferred":
       case "listCancellations":
-      case "setClosedDates": {
+      case "setClosedDates":
+      case "addToBlacklist":
+      case "removeFromBlacklist":
+      case "listBlacklist": {
         if (!body.ownerKey || body.ownerKey !== OWNER_KEY) return jsonOut({ ok: false, error: "unauthorized" });
         if (action === "listPendingOrders") return jsonOut(listPendingOrders());
         if (action === "markTransferred") return jsonOut(markTransferred(body));
         if (action === "listCancellations") return jsonOut(listCancellations());
+        if (action === "addToBlacklist") return jsonOut(addToBlacklist(body));
+        if (action === "removeFromBlacklist") return jsonOut(removeFromBlacklist(body));
+        if (action === "listBlacklist") return jsonOut({ ok: true, blacklist: getBlacklist() });
         return jsonOut(setClosedDatesAction(body));
       }
       default: return jsonOut({ ok: false, error: "unknown action" });
@@ -202,6 +228,7 @@ function submitOrder(b) {
   const spice = SPICES.indexOf(String(b.spice || "")) >= 0 ? String(b.spice) : "不辣";
   if (!name) return { ok: false, error: "請輸入姓名（全名）" };
   if (!/^09\d{8}$/.test(phone)) return { ok: false, error: "手機號碼格式不對，要 09 開頭共 10 碼" };
+  if (getBlacklist().indexOf(phone) >= 0) return { ok: false, error: "這個電話號碼目前無法線上預訂，請直接來電 " + SHOP_PHONE + " 訂購，謝謝" };
 
   // 日期：明天起 30 天內、非禮拜日、非店休日
   const diff = dayDiff(todayTaipeiStr(), date);
@@ -306,4 +333,18 @@ function setClosedDatesAction(b) {
   }
   setClosedDatesStore(list);
   return { ok: true, closedDates: list };
+}
+
+function addToBlacklist(b) {
+  const phone = String(b.phone || "").trim();
+  if (!/^09\d{8}$/.test(phone)) return { ok: false, error: "電話格式不對" };
+  const list = getBlacklist();
+  if (list.indexOf(phone) < 0) { list.push(phone); setBlacklistStore(list); }
+  return { ok: true, blacklist: list };
+}
+function removeFromBlacklist(b) {
+  const phone = String(b.phone || "").trim();
+  const list = getBlacklist().filter(p => p !== phone);
+  setBlacklistStore(list);
+  return { ok: true, blacklist: list };
 }
