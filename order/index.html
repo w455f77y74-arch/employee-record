@@ -50,6 +50,8 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 .hidden{display:none!important}
 .linkbtn{display:block;width:100%;height:52px;margin-top:8px;border-radius:12px;border:1.5px solid var(--line2);background:#1c1c1f;font-size:17px;font-weight:700;letter-spacing:1.5px;cursor:pointer;color:#e8e5dc}
 .linkbtn:active{background:#26262b}
+.querybtn{display:block;width:100%;height:56px;margin:0 0 14px;border-radius:14px;border:2px solid var(--gold);background:rgba(201,162,39,.13);font-size:19px;font-weight:800;letter-spacing:2px;cursor:pointer;color:var(--gold)}
+.querybtn:active{background:rgba(201,162,39,.3)}
 .dangerbtn{display:block;width:100%;height:56px;margin-top:10px;border-radius:14px;border:0;background:var(--red);color:#fff;font-size:19px;font-weight:800;letter-spacing:2px;cursor:pointer;box-shadow:0 8px 20px rgba(142,35,35,.4)}
 .summary{font-size:16px;line-height:1.85;background:var(--card-in);border:1px solid var(--line);border-radius:12px;padding:13px;color:#ddd9cf}
 .summary b{color:var(--gold)}
@@ -81,6 +83,8 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
     <div class="card">
       <div class="notice">小提醒：食材都是當天新鮮準備，品項以當日供應為主。如果您預訂的品項當日剛好沒有了，我們會自動取消那一樣品項（其他品項會照常為您準備），造成不便的地方，還請您多多體諒，謝謝您！</div>
     </div>
+
+    <button class="querybtn" onclick="showCancel()">查詢 ／ 取消訂單</button>
 
     <div class="card">
       <h2>1. 選取餐時間</h2>
@@ -124,7 +128,6 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
       <div id="suggestBox" class="suggest"></div>
     </div>
 
-    <button class="linkbtn" onclick="showCancel()">我要取消訂單</button>
     <div class="footer">旺寶鹹酥雞｜桃園市桃園區大有路 579 號｜電話 0925-068-086</div>
   </section>
 
@@ -152,7 +155,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
     <div class="card">
       <div class="notice">小提醒：食材都是當天新鮮準備，品項以當日供應為主。如果您預訂的品項當日剛好沒有了，我們會自動取消那一樣品項（其他品項會照常為您準備），造成不便的地方，還請您多多體諒，謝謝您！</div>
     </div>
-    <button class="linkbtn" onclick="showCancel()">我要取消訂單</button>
+    <button class="querybtn" onclick="showCancel()">查詢 ／ 取消訂單</button>
     <button class="linkbtn" onclick="backToOrder()">回點餐頁</button>
   </section>
 
