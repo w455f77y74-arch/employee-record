@@ -24,6 +24,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
+.item.sub{padding-left:26px}
 .item-info{flex:1;min-width:0}
 .item-name{font-size:18px;font-weight:700;letter-spacing:.5px;color:#f2efe8}
 .item-price{font-size:14px;color:var(--gold-soft);font-weight:600;margin-top:2px}
@@ -103,7 +104,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
     <div class="card">
       <h2>2. 選餐點</h2>
       <div id="menuList"></div>
-      <div class="muted" style="font-size:14px;color:var(--muted);margin-top:8px">肉串優惠：雞腿(蔥)肉串、三層肉串可混搭，3 串 110 元、4 串 150 元、7 串 260 元，自動用最便宜的方式計價。</div>
+      <div class="muted" style="font-size:14px;color:var(--muted);margin-top:8px">肉串優惠：雞腿肉串（有蔥／沒蔥）、三層肉串可混搭，3 串 110 元、4 串 150 元、7 串 260 元，自動用最便宜的方式計價。</div>
     </div>
 
     <div class="card">
@@ -196,9 +197,9 @@ const MENU = [
   ["皮蛋",45],["銀絲卷",25],["湯圓",30],["薯餅",15],["地瓜",30],
   ["小熱狗",20],["薯條",30],["脆薯",40],["杏鮑菇",30],["青花椰",30],
   ["青椒",30],["四季豆",30],["小黃瓜",40],["玉米筍",40],
-  ["雞腿(蔥)肉串",40],["三層肉串",40]
+  ["雞腿肉串（有蔥）",40],["雞腿肉串（沒蔥）",40],["三層肉串",40]
 ];
-const SKEWER_NAMES = ["雞腿(蔥)肉串","三層肉串"];
+const SKEWER_NAMES = ["雞腿肉串（有蔥）","雞腿肉串（沒蔥）","三層肉串"];
 
 const qty = {};           // name -> qty
 let spice = "不辣";
@@ -237,14 +238,28 @@ function selectedItems(){
   return out;
 }
 
+function qtyHtml(name){
+  return '<div class="qty"><button type="button" onclick="chg(\''+name+'\',-1)">−</button>'+
+    '<div class="qty-n" id="q-'+esc(name)+'">0</div>'+
+    '<button type="button" class="plus" onclick="chg(\''+name+'\',1)">＋</button></div>';
+}
 function renderMenu(){
-  document.getElementById("menuList").innerHTML = MENU.map(m=>
-    '<div class="item"><div class="item-info"><div class="item-name">'+esc(m[0])+'</div>'+
-    '<div class="item-price">$'+m[1]+'</div></div>'+
-    '<div class="qty"><button type="button" onclick="chg(\''+m[0]+'\',-1)">−</button>'+
-    '<div class="qty-n" id="q-'+esc(m[0])+'">0</div>'+
-    '<button type="button" class="plus" onclick="chg(\''+m[0]+'\',1)">＋</button></div></div>'
-  ).join("");
+  let html="";
+  MENU.forEach(m=>{
+    const name=m[0], price=m[1];
+    if(name==="雞腿肉串（有蔥）"){
+      // 雞腿肉串區塊標題（只有品名與價格，數量在下面兩列子列分別選）
+      html+='<div class="item"><div class="item-info"><div class="item-name">雞腿肉串</div>'+
+        '<div class="item-price">$'+price+'</div></div></div>';
+      html+='<div class="item sub"><div class="item-info"><div class="item-name">（有蔥）</div></div>'+qtyHtml(name)+'</div>';
+    } else if(name==="雞腿肉串（沒蔥）"){
+      html+='<div class="item sub"><div class="item-info"><div class="item-name">（沒蔥）</div></div>'+qtyHtml(name)+'</div>';
+    } else {
+      html+='<div class="item"><div class="item-info"><div class="item-name">'+esc(name)+'</div>'+
+        '<div class="item-price">$'+price+'</div></div>'+qtyHtml(name)+'</div>';
+    }
+  });
+  document.getElementById("menuList").innerHTML=html;
 }
 function chg(name,d){
   qty[name]=Math.max(0,Math.min(99,(qty[name]||0)+d));
