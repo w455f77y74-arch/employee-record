@@ -17,7 +17,18 @@
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans TC",Arial,sans-serif}
 header{background:#111827;color:#fff;padding:10px 18px;position:sticky;top:0;z-index:5;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:12px;row-gap:2px}
 .couplet{display:inline-block;background:linear-gradient(180deg,#dc2626,#b91c1c);border:1.5px solid #fbbf24;border-radius:6px;padding:3px 16px;color:#fef3c7;font-family:'Noto Serif TC','PMingLiU',serif;font-size:15px;font-weight:900;letter-spacing:3px;box-shadow:0 2px 8px rgba(220,38,38,.45),inset 0 0 0 1px rgba(251,191,36,.5)}
-#nextPreorder{display:none;white-space:nowrap}
+#nextPreorder{display:none;white-space:nowrap;cursor:pointer}
+.np-total{font-size:20px;font-weight:900;color:#fbbf24;vertical-align:middle}
+.np-arrow{font-size:13px;color:#fbbf24;vertical-align:middle}
+#npPanel{display:none;position:fixed;left:50%;transform:translateX(-50%);width:min(94vw,480px);background:#1f2937;color:#fff;border:1px solid #374151;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:40;padding:6px 0;max-height:60vh;overflow-y:auto}
+.np-row{display:flex;align-items:baseline;gap:10px;padding:10px 16px;border-bottom:1px solid #374151}
+.np-row:last-child{border-bottom:none}
+.np-row .np-when{font-size:17px;font-weight:700;white-space:nowrap}
+.np-row .np-when b{font-size:20px;font-weight:900}
+.np-row .np-cust{font-size:17px;color:#e5e7eb;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-row .np-amt{font-size:20px;font-weight:900;color:#fbbf24;white-space:nowrap}
+.np-row.np-first{background:rgba(251,191,36,.12)}
+.np-empty{padding:12px 16px;font-size:17px;color:#e5e7eb}
 .np-label{font-size:13px;font-weight:700;color:#fbbf24;vertical-align:middle}
 .np-time{font-size:20px;font-weight:900;color:#fff;vertical-align:middle}
 h1{font-size:22px;margin:0 0 4px}.sub{font-size:13px;opacity:.72}
@@ -77,6 +88,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
 <body>
 <header><span class="couplet">生意興隆 · 財源廣進</span><span id="nextPreorder"></span></header>
+<div id="npPanel"></div>
 
 <main>
   <section id="staffPage">
@@ -277,39 +289,94 @@ function setSyncStatus(text){
   if(el) el.textContent=text;
 }
 
-function updateNextPreorder(np){
+let upcomingOrders=[];
+let npOpen=false;
+function npDateLabel(dateStr){
+  const now=new Date();
+  const ymd=(dt)=>dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate());
+  if(String(dateStr)===ymd(now)) return "今天";
+  if(String(dateStr)===ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1))) return "明天";
+  const parts=String(dateStr).split("-");
+  return (parts.length===3)?(Number(parts[1])+"/"+Number(parts[2])):String(dateStr);
+}
+function renderNpPanel(){
+  const panel=document.getElementById("npPanel");
+  if(!panel) return;
+  if(!upcomingOrders.length){
+    panel.innerHTML="<div class=\"np-empty\">目前沒有未來的預訂</div>";
+    return;
+  }
+  panel.innerHTML=upcomingOrders.map((o,i)=>
+    "<div class=\"np-row"+(i===0?" np-first":"")+"\">"+
+    "<span class=\"np-when\">"+npDateLabel(o.date)+" <b>"+o.time+"</b></span>"+
+    "<span class=\"np-cust\">"+String(o.customer||"")+"</span>"+
+    "<span class=\"np-amt\">$"+Number(o.total||0)+"</span></div>"
+  ).join("");
+}
+function updateNextPreorder(np, upcoming){
   const el=document.getElementById("nextPreorder");
   if(!el) return;
-  if(!np||!np.date||!np.time){
+  if(Array.isArray(upcoming)) upcomingOrders=upcoming.filter(o=>o&&o.date&&o.time);
+  let first=upcomingOrders.length?upcomingOrders[0]:null;
+  if(!first&&np&&np.date&&np.time) first={date:np.date,time:np.time,total:null,customer:""};
+  if(!first){
     el.innerHTML="";
     el.style.display="none";
+    const panel=document.getElementById("npPanel");
+    if(panel) panel.style.display="none";
+    npOpen=false;
     return;
   }
   const now=new Date();
   const ymd=(dt)=>dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate());
   const todayStr=ymd(now);
   const tomorrowStr=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
-  const timeHtml="<span class=\"np-time\">"+np.time+"</span>";
+  const timeHtml="<span class=\"np-time\">"+first.time+"</span>";
   let html="";
-  if(String(np.date)===todayStr){
+  if(String(first.date)===todayStr){
     html="<span class=\"np-label\">預訂</span> "+timeHtml;
-  }else if(String(np.date)===tomorrowStr){
+  }else if(String(first.date)===tomorrowStr){
     html="<span class=\"np-label\">明天</span> "+timeHtml+" <span class=\"np-label\">預訂</span>";
   }else{
-    const parts=String(np.date).split("-");
-    const md=(parts.length===3)?(Number(parts[1])+"/"+Number(parts[2])):String(np.date);
+    const parts=String(first.date).split("-");
+    const md=(parts.length===3)?(Number(parts[1])+"/"+Number(parts[2])):String(first.date);
     html="<span class=\"np-label\">"+md+"</span> "+timeHtml+" <span class=\"np-label\">預訂</span>";
   }
+  if(first.total!=null) html+=" <span class=\"np-total\">$"+Number(first.total||0)+"</span>";
+  html+=" <span class=\"np-arrow\">▾</span>";
   el.innerHTML=html;
   el.style.display="inline-block";
+  renderNpPanel();
 }
+document.addEventListener("DOMContentLoaded",()=>{
+  const el=document.getElementById("nextPreorder");
+  const panel=document.getElementById("npPanel");
+  const header=document.querySelector("header");
+  if(el&&panel){
+    el.addEventListener("click",(ev)=>{
+      ev.stopPropagation();
+      npOpen=!npOpen;
+      if(npOpen){
+        renderNpPanel();
+        panel.style.top=((header?header.getBoundingClientRect().bottom:50)+6)+"px";
+        panel.style.display="block";
+      }else{
+        panel.style.display="none";
+      }
+    });
+    panel.addEventListener("click",(ev)=>ev.stopPropagation());
+    document.addEventListener("click",()=>{
+      if(npOpen){ npOpen=false; panel.style.display="none"; }
+    });
+  }
+});
 
 async function cloudList(){
   const r=await fetch(CLOUD_URL+"?action=list&key="+encodeURIComponent(CLOUD_KEY));
   if(!r.ok) throw new Error("cloud list failed");
   const d=await r.json();
   if(!d.ok) throw new Error("cloud list error");
-  updateNextPreorder(d.nextPreorder);
+  updateNextPreorder(d.nextPreorder, d.upcomingPreorders);
   const list=(d.records||[]).map(x=>({
     id:String(x.id||""),
     time:String(x.time||""),
