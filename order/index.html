@@ -277,7 +277,7 @@ function renderTimes(){
   const sel=document.getElementById("pickupTime");
   const prev=sel.value;
   let html="";
-  for(let tm=17*60+10;tm<=22*60+30;tm+=10){
+  for(let tm=17*60+10;tm<=22*60+30;tm+=5){
     {
       const h=Math.floor(tm/60), m=tm%60;
       const t=pad(h)+":"+pad(m);
