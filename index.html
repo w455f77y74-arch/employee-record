@@ -313,7 +313,7 @@ async function cloudList(){
   const list=(d.records||[]).map(x=>({
     id:String(x.id||""),
     time:String(x.time||""),
-    amount:Number(x.amount||0),
+    amount:Number(x.amount!=null?x.amount:(x.amunt||0)),
     phone:String(x.phone||""),
     createdAt:x.createdAt||"",
     source:String(x.source||"")
