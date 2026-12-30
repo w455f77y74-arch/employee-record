@@ -15,22 +15,23 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans TC",Arial,sans-serif}
-header{background:#111827;color:#fff;padding:10px 18px;position:sticky;top:0;z-index:5;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:12px;row-gap:2px}
-.couplet{display:inline-block;background:linear-gradient(180deg,#dc2626,#b91c1c);border:1.5px solid #fbbf24;border-radius:6px;padding:3px 16px;color:#fef3c7;font-family:'Noto Serif TC','PMingLiU',serif;font-size:15px;font-weight:900;letter-spacing:3px;box-shadow:0 2px 8px rgba(220,38,38,.45),inset 0 0 0 1px rgba(251,191,36,.5)}
-#nextPreorder{display:none;white-space:nowrap;cursor:pointer}
-.np-total{font-size:20px;font-weight:900;color:#fbbf24;vertical-align:middle}
-.np-arrow{font-size:13px;color:#fbbf24;vertical-align:middle}
+header{background:#111827;color:#fff;padding:10px 14px;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;column-gap:12px}
+.couplet{display:grid;grid-template-columns:1fr 1fr;place-items:center;width:48px;height:48px;flex:none;background:linear-gradient(180deg,#dc2626,#b91c1c);border:1.5px solid #fbbf24;border-radius:8px;color:#fef3c7;font-family:'Noto Serif TC','PMingLiU',serif;font-size:16px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(220,38,38,.45),inset 0 0 0 1px rgba(251,191,36,.5)}
+.couplet span{display:block}
+#nextPreorder{display:none;white-space:nowrap;cursor:pointer;text-align:right}
+.np-total{font-size:30px;font-weight:900;color:#fbbf24;vertical-align:middle}
+.np-arrow{font-size:20px;color:#fbbf24;vertical-align:middle}
 #npPanel{display:none;position:fixed;left:50%;transform:translateX(-50%);width:min(94vw,480px);background:#1f2937;color:#fff;border:1px solid #374151;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:40;padding:6px 0;max-height:60vh;overflow-y:auto}
-.np-row{display:flex;align-items:baseline;gap:10px;padding:10px 16px;border-bottom:1px solid #374151}
+.np-row{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid #374151}
 .np-row:last-child{border-bottom:none}
-.np-row .np-when{font-size:17px;font-weight:700;white-space:nowrap}
-.np-row .np-when b{font-size:20px;font-weight:900}
-.np-row .np-cust{font-size:17px;color:#e5e7eb;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.np-row .np-amt{font-size:20px;font-weight:900;color:#fbbf24;white-space:nowrap}
+.np-row .np-when{font-size:20px;font-weight:700;white-space:nowrap}
+.np-row .np-when b{font-size:27px;font-weight:900}
+.np-row .np-cust{font-size:20px;color:#e5e7eb;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-row .np-amt{font-size:27px;font-weight:900;color:#fbbf24;white-space:nowrap}
 .np-row.np-first{background:rgba(251,191,36,.12)}
-.np-empty{padding:12px 16px;font-size:17px;color:#e5e7eb}
-.np-label{font-size:13px;font-weight:700;color:#fbbf24;vertical-align:middle}
-.np-time{font-size:20px;font-weight:900;color:#fff;vertical-align:middle}
+.np-empty{padding:12px 16px;font-size:20px;color:#e5e7eb}
+.np-label{font-size:18px;font-weight:700;color:#fbbf24;vertical-align:middle}
+.np-time{font-size:30px;font-weight:900;color:#fff;vertical-align:middle}
 h1{font-size:22px;margin:0 0 4px}.sub{font-size:13px;opacity:.72}
 main{max-width:620px;margin:auto;padding:7px 9px 20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;margin-bottom:5px;box-shadow:0 3px 14px rgba(0,0,0,.04)}
@@ -87,7 +88,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </head>
 
 <body>
-<header><span class="couplet">生意興隆 · 財源廣進</span><span id="nextPreorder"></span></header>
+<header><span class="couplet" role="img" aria-label="招財進寶"><span>招</span><span>財</span><span>進</span><span>寶</span></span><span id="nextPreorder"></span></header>
 <div id="npPanel"></div>
 
 <main>
