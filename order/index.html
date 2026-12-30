@@ -283,7 +283,7 @@ function renderTimes(){
       const t=pad(h)+":"+pad(m);
       const blocked=bookedTimes.some(bt=>Math.abs(timeToMin(bt)-tm)<=10);
       const isBooked=bookedTimes.indexOf(t)>=0;
-      html+='<option value="'+t+'"'+(blocked?" disabled":"")+'>'+t+(isBooked?"（已有訂單）":(blocked?"（太接近其他訂單）":""))+'</option>';
+      html+='<option value="'+t+'"'+(blocked?" disabled":"")+'>'+t+'</option>';
     }
   }
   sel.innerHTML=html;
