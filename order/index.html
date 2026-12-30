@@ -121,7 +121,13 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
     </div>
 
     <div class="card">
-      <h2>4. 聯絡資料</h2>
+      <h2>4. 備註</h2>
+      <label for="custNote">備註（可不填）</label>
+      <input id="custNote" type="text" maxlength="20">
+    </div>
+
+    <div class="card">
+      <h2>5. 聯絡資料</h2>
       <label for="custName">您的姓氏</label>
       <input id="custName" type="text" autocomplete="family-name" maxlength="4" placeholder="例：陳">
       <label>稱謂</label>
@@ -380,12 +386,13 @@ function confirmNotice(){
 }
 async function doSubmitOrder(p){
   const date=p.date, time=p.time, name=p.name, phone=p.phone, items=p.items;
+  const note=document.getElementById("custNote").value.trim();
 
   const btn=document.getElementById("submitBtn");
   btn.disabled=true; btn.textContent="送出中…";
   showMsg("formMsg","");
   try{
-    const d=await api({action:"submitOrder",date:date,time:time,name:name,phone:phone,spice:spice,
+    const d=await api({action:"submitOrder",date:date,time:time,name:name,phone:phone,spice:spice,note:note,
       items:items,
       website:document.getElementById("website").value});
     if(!d.ok){
@@ -401,7 +408,7 @@ async function doSubmitOrder(p){
     document.getElementById("okCode").textContent=d.code;
     document.getElementById("okSummary").innerHTML=
       "稱呼："+esc(name)+"<br>電話："+esc(phone)+"<br>取餐："+esc(date)+" "+esc(time)+
-      "<br>辣度："+esc(spice)+"<br>品項："+items.map(i=>esc(i.name)+" ×"+i.qty).join("、")+
+      "<br>辣度："+esc(spice)+(note?"<br>備註："+esc(note):"")+"<br>品項："+items.map(i=>esc(i.name)+" ×"+i.qty).join("、")+
       "<br>總金額：<b>$"+money(d.total)+"</b>";
     document.getElementById("orderPage").classList.add("hidden");
     document.getElementById("cancelPage").classList.add("hidden");
@@ -450,7 +457,7 @@ async function lookupCancel(){
     const o=d.order;
     document.getElementById("cancelSummary").innerHTML=
       "訂單編號："+esc(o.code)+"<br>稱呼："+esc(o.name)+"<br>取餐："+esc(o.date)+" "+esc(o.time)+
-      "<br>辣度："+esc(o.spice)+"<br>品項："+o.items.map(i=>esc(i.name)+" ×"+i.qty).join("、")+
+      "<br>辣度："+esc(o.spice)+(o.note?"<br>備註："+esc(o.note):"")+"<br>品項："+o.items.map(i=>esc(i.name)+" ×"+i.qty).join("、")+
       "<br>總金額：<b>$"+money(o.total)+"</b>";
     document.getElementById("cancelSummary").classList.remove("hidden");
     if(o.canCancel){
