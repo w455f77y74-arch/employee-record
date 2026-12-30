@@ -49,6 +49,7 @@ button{border:0;border-radius:9px;height:38px;padding:0 10px;font-size:14px;font
 .record-top{display:flex;justify-content:flex-start;gap:8px;font-weight:700;position:relative;z-index:2;min-height:34px}
 .record-top span:last-child{font-size:32px;font-weight:950;line-height:1}
 .record-meta{position:relative;z-index:2;width:46%;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.25}
+.preorder-badge{display:inline-block;background:#1f2937;color:#fff;font-size:14px;font-weight:700;line-height:1.4;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
 .record-phone{font-size:24px;font-weight:900;color:var(--text)}
 .record-colored{color:var(--record-color)!important}
 .record-top span:last-child{position:absolute;right:0;top:0;width:58%;height:100%;font-size:52px;font-weight:950;color:#111827;line-height:1;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap}
@@ -283,7 +284,8 @@ async function cloudList(){
     time:String(x.time||""),
     amount:Number(x.amount||0),
     phone:String(x.phone||""),
-    createdAt:x.createdAt||""
+    createdAt:x.createdAt||"",
+    source:String(x.source||"")
   }));
   // 固定照新增順序排（新到舊），修改末三碼不會改變排序
   const idTime=id=>{const n=parseInt(String(id).slice(0,8),36);return Number.isFinite(n)?n:0;};
@@ -500,7 +502,8 @@ async function addRecord(){
     amount,
     phone,
 
-    createdAt:new Date().toISOString()
+    createdAt:new Date().toISOString(),
+    source:""
   });
 
   saveRecords(records);
@@ -588,7 +591,7 @@ function renderRecentRecords(){
 
       <div class="record-meta">
 
-        ${escapeHtml(fmtTimeShort(r.time))}
+        ${escapeHtml(fmtTimeShort(r.time))}${r.source==="preorder" ? ' <span class="preorder-badge">預訂單</span>' : ''}
         <br>
 
         電話末三碼：
@@ -646,7 +649,7 @@ async function savePhoneEdit(){
   if(CLOUD_ENABLED){
     try{
       await cloudPost({action:"delete",id:r.id});
-      await cloudPost({action:"add",id:r.id,time:r.time,amount:r.amount,phone:r.phone});
+      await cloudPost({action:"add",id:r.id,time:r.time,amount:r.amount,phone:r.phone,source:r.source||""});
       setSyncStatus("已同步到雲端。");
     }catch(e){
       setSyncStatus("末三碼已改，但雲端同步失敗，請檢查網路後重新整理確認。");
@@ -900,7 +903,7 @@ function renderManager(){
 
       <div class="record-meta">
 
-        ${escapeHtml(fmtTimeShort(r.time))}
+        ${escapeHtml(fmtTimeShort(r.time))}${r.source==="preorder" ? ' <span class="preorder-badge">預訂單</span>' : ''}
         <br>
 
         電話末三碼：
@@ -986,7 +989,7 @@ async function saveAmountEdit(){
   if(CLOUD_ENABLED){
     try{
       await cloudPost({action:"delete",id:r.id});
-      await cloudPost({action:"add",id:r.id,time:r.time,amount:r.amount,phone:r.phone});
+      await cloudPost({action:"add",id:r.id,time:r.time,amount:r.amount,phone:r.phone,source:r.source||""});
       setSyncStatus("已同步到雲端。");
     }catch(e){
       setSyncStatus("價錢已改，但雲端同步失敗，請檢查網路後重新整理確認。");
