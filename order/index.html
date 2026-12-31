@@ -285,8 +285,8 @@ function chg(name,d){
 function renderDates(){
   const sel=document.getElementById("pickupDate");
   const now=new Date();
-  // 當日預訂：2027-01-01 起開放，今天可訂、當天最晚 15:00 前下單（後端第 18 版 2026-12-31 已部署同步）
-  const startI=(dateStr(now)>="2027-01-01" && (now.getHours()*60+now.getMinutes())<15*60)?0:1;
+  // 當日預訂：2026-12-31 15:00 起新版上線，今天可訂、當天最晚 15:00 前下單（店主 2026-12-31 14:16 定案；後端第 18 版已部署，12/31 當天過 15:00 已逾截止、實際第一張當日單為 2027-01-01）
+  const startI=(now>=new Date(2026,11,31,15,0) && (now.getHours()*60+now.getMinutes())<15*60)?0:1;
   let html="";
   for(let i=startI;i<=7;i++){
     const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
@@ -497,7 +497,7 @@ document.getElementById("titleRow").addEventListener("click",e=>{
 
 document.getElementById("pickupDate").addEventListener("change",loadBookedTimes);
 // 頁首文字：2026-12-31 15:00 起自動換成當日預訂版（店主 2026-12-31 交代：今天 15:00 以後才生效，今天不開放當日訂餐）
-if(new Date()>=new Date(2026,11,31,15,0)) document.getElementById("subText").textContent="你好，這裡可以預約今天到 7 天後的餐點，當天的單最晚要在下午 3 點前訂好，謝謝。";
+if(new Date()>=new Date(2026,11,31,15,0)) document.getElementById("subText").textContent="你好，這裡可以預約七日內的餐點，當天的單最晚要在下午 3 點前訂餐完成謝謝。";
 renderMenu();
 renderTimes();
 renderDates();
