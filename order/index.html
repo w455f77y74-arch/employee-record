@@ -191,7 +191,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
       <h2>取消訂單</h2>
       <div style="font-size:15px;line-height:1.7">請輸入下單時拿到的訂單編號和手機號碼。取餐當天下午 3 點之前可以線上取消，超過時間請直接打電話到店裡：0925-068-086。</div>
       <label for="cancelCode">訂單編號（四碼）</label>
-      <input id="cancelCode" type="tel" inputmode="numeric" maxlength="4" placeholder="例如 1234">
+      <input id="cancelCode" type="tel" inputmode="numeric" maxlength="6" placeholder="例如 1234">
       <label for="cancelPhone">手機號碼</label>
       <input id="cancelPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="09 開頭，共 10 碼">
       <div id="cancelMsg" class="msg"></div>
@@ -477,7 +477,7 @@ async function lookupCancel(){
   const phone=document.getElementById("cancelPhone").value.trim();
   document.getElementById("cancelSummary").classList.add("hidden");
   document.getElementById("cancelConfirmBtn").classList.add("hidden");
-  if(!/^\d{4}$/.test(code)||!/^09\d{8}$/.test(phone)){ showMsg("cancelMsg","資料不正確或查無此訂單",true); return; }
+  if(!/^(\d{4}|\d{6})$/.test(code)||!/^09\d{8}$/.test(phone)){ showMsg("cancelMsg","資料不正確或查無此訂單",true); return; }
   try{
     const d=await api({action:"lookupOrder",code:code,phone:phone});
     if(!d.ok){ showMsg("cancelMsg",d.error||"資料不正確或查無此訂單",true); return; }
