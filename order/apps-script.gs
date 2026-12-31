@@ -23,9 +23,9 @@ const MENU = {
   "皮蛋": 45, "銀絲卷": 25, "湯圓": 30, "薯餅": 15, "地瓜": 30,
   "小熱狗": 20, "薯條": 30, "脆薯": 40, "杏鮑菇": 30, "青花椰": 30,
   "青椒": 30, "四季豆": 30, "小黃瓜": 40, "玉米筍": 40,
-  "雞腿(蔥)肉串": 40, "三層肉串": 40
+  "雞腿肉串（有蔥）": 40, "雞腿肉串（沒蔥）": 40, "三層肉串": 40
 };
-const SKEWER_NAMES = ["雞腿(蔥)肉串", "三層肉串"];
+const SKEWER_NAMES = ["雞腿肉串（有蔥）", "雞腿肉串（沒蔥）", "三層肉串"];
 const SPICES = ["不辣", "小辣", "中辣", "大辣"];
 
 // ---------- 小工具 ----------
@@ -94,7 +94,7 @@ function getSheet(name, headers) {
   return sh;
 }
 function ordersSheet() {
-  return getSheet("orders", ["code", "name", "phone", "date", "time", "items", "spice", "total", "status", "transferred", "createdAt", "cancelledAt"]);
+  return getSheet("orders", ["code", "name", "phone", "date", "time", "items", "spice", "total", "status", "transferred", "createdAt", "cancelledAt", "note"]);
 }
 function getClosedDates() {
   const sh = getSheet("config", ["key", "value"]);
@@ -116,6 +116,26 @@ function setClosedDatesStore(list) {
   }
   sh.appendRow(["closedDates", JSON.stringify(list)]);
 }
+// 黑名單（店主 2026-12-30 要求加）：存在 config 分頁 blacklist 列
+function getBlacklist() {
+  const sh = getSheet("config", ["key", "value"]);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "blacklist") {
+      try { const v = JSON.parse(rows[i][1]); if (Array.isArray(v)) return v.map(String); } catch (e) {}
+      return [];
+    }
+  }
+  return [];
+}
+function setBlacklistStore(list) {
+  const sh = getSheet("config", ["key", "value"]);
+  const rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i][0] === "blacklist") { sh.getRange(i + 1, 2).setValue(JSON.stringify(list)); return; }
+  }
+  sh.appendRow(["blacklist", JSON.stringify(list)]);
+}
 // 讀全部訂單（含列號），status: active / cancelled
 function readOrders() {
   const sh = ordersSheet();
@@ -126,20 +146,26 @@ function readOrders() {
     if (!r[0]) continue;
     let items = [];
     try { items = JSON.parse(r[5]); } catch (e) {}
+    let ph = String(r[2]);
+    if (/^9\d{8}$/.test(ph)) ph = "0" + ph;
+    const dv = r[3] instanceof Date ? Utilities.formatDate(r[3], TZ, "yyyy-MM-dd") : String(r[3]);
+    const tv = r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, "HH:mm") : String(r[4]).slice(0, 5);
+    const cav = r[10] instanceof Date ? Utilities.formatDate(r[10], TZ, "yyyy-MM-dd HH:mm:ss") : String(r[10] || "");
+    const cbv = r[11] instanceof Date ? Utilities.formatDate(r[11], TZ, "yyyy-MM-dd HH:mm:ss") : String(r[11] || "");
     out.push({
       row: i + 1,
-      code: String(r[0]), name: String(r[1]), phone: String(r[2]),
-      date: String(r[3]), time: String(r[4]), items: items,
+      code: String(r[0]), name: String(r[1]), phone: ph,
+      date: dv, time: tv, items: items,
       spice: String(r[6] || "不辣"), total: Number(r[7] || 0),
       status: String(r[8] || "active"),
       transferred: r[9] === true || String(r[9]).toUpperCase() === "TRUE",
-      createdAt: String(r[10] || ""), cancelledAt: String(r[11] || "")
+      createdAt: cav, cancelledAt: cbv, note: String(r[12] || "")
     });
   }
   return out;
 }
 function publicOrder(o) {
-  return { code: o.code, name: o.name, phone: o.phone, date: o.date, time: o.time, items: o.items, spice: o.spice, total: o.total };
+  return { code: o.code, name: o.name, phone: o.phone, date: o.date, time: o.time, items: o.items, spice: o.spice, total: o.total, note: o.note || "" };
 }
 // 取消期限：現在（台北）要早於取餐日 15:00
 function canCancelNow(o) {
@@ -152,6 +178,11 @@ function doGet(e) {
   if (action === "getConfig") {
     return jsonOut({ ok: true, closedDates: getClosedDates(), menu: MENU });
   }
+  if (action === "getBookedTimes") {
+    const date = (e && e.parameter && e.parameter.date) || "";
+    const times = readOrders().filter(o => o.status === "active" && o.date === date).map(o => o.time);
+    return jsonOut({ ok: true, date: date, times: times });
+  }
   return jsonOut({ ok: false, error: "unknown action" });
 }
 
@@ -162,16 +193,29 @@ function doPost(e) {
   try {
     switch (action) {
       case "submitOrder": return jsonOut(submitOrder(body));
+      case "pingView": return jsonOut(pingView(body));
       case "lookupOrder": return jsonOut(lookupOrder(body));
       case "cancelOrder": return jsonOut(cancelOrder(body));
       case "listPendingOrders":
       case "markTransferred":
       case "listCancellations":
-      case "setClosedDates": {
+      case "setClosedDates":
+      case "addExternalBooking":
+      case "removeExternalBooking":
+      case "addToBlacklist":
+      case "removeFromBlacklist":
+      case "listBlacklist":
+      case "getViewStats": {
         if (!body.ownerKey || body.ownerKey !== OWNER_KEY) return jsonOut({ ok: false, error: "unauthorized" });
         if (action === "listPendingOrders") return jsonOut(listPendingOrders());
         if (action === "markTransferred") return jsonOut(markTransferred(body));
         if (action === "listCancellations") return jsonOut(listCancellations());
+        if (action === "addExternalBooking") return jsonOut(addExternalBooking(body));
+        if (action === "removeExternalBooking") return jsonOut(removeExternalBooking(body));
+        if (action === "addToBlacklist") return jsonOut(addToBlacklist(body));
+        if (action === "removeFromBlacklist") return jsonOut(removeFromBlacklist(body));
+        if (action === "listBlacklist") return jsonOut({ ok: true, blacklist: getBlacklist() });
+        if (action === "getViewStats") return jsonOut(getViewStats());
         return jsonOut(setClosedDatesAction(body));
       }
       default: return jsonOut({ ok: false, error: "unknown action" });
@@ -183,28 +227,38 @@ function doPost(e) {
 
 // ---------- 客人動作 ----------
 function submitOrder(b) {
-  // 防機器人：隱藏欄位有值就是機器人；算術題要答對
+  // 防機器人：隱藏欄位有值就是機器人（驗證問題已依店主 2026-12-30 要求移除）
   if (b.website) return { ok: false, error: "送出失敗，請再試一次" };
-  const ca = Number(b.captchaA), cb = Number(b.captchaB), ans = Number(b.captchaAnswer);
-  if (!Number.isInteger(ca) || !Number.isInteger(cb) || ca + cb !== ans) {
-    return { ok: false, error: "驗證問題答錯了，請再算一次" };
-  }
   const name = String(b.name || "").trim();
   const phone = String(b.phone || "").trim();
   const date = String(b.date || ""), time = String(b.time || "");
   const spice = SPICES.indexOf(String(b.spice || "")) >= 0 ? String(b.spice) : "不辣";
-  if (!name) return { ok: false, error: "請輸入姓名（全名）" };
+  const note = String(b.note || "").trim();
+  if (note.length > 20) return { ok: false, error: "備註最多 20 個字" };
+  if (!/^.{1,4}(先生|小姐)$/.test(name)) return { ok: false, error: "請填寫姓氏並選擇先生或小姐" };
   if (!/^09\d{8}$/.test(phone)) return { ok: false, error: "手機號碼格式不對，要 09 開頭共 10 碼" };
+  if (getBlacklist().indexOf(phone) >= 0) return { ok: false, error: "這個電話號碼目前無法線上預訂，請直接來電 " + SHOP_PHONE + " 訂購，謝謝" };
 
-  // 日期：明天起 30 天內、非禮拜日、非店休日
-  const diff = dayDiff(todayTaipeiStr(), date);
-  if (!Number.isFinite(diff) || diff < 1 || diff > 30) return { ok: false, error: "只接受明天起 30 天內的預訂，不接受當天點餐" };
+  // 日期：7 天內、非禮拜日、非店休日（店主 2026-12-30 改 7 天：休假太臨時，訂太遠怕撞休）
+  // 2027-01-01 起開放當日預訂，當天單最晚當天 15:00 前（店主 2026-12-31 交代：跨年當天不接單，改版明天才生效）
+  const todayStr = todayTaipeiStr();
+  const diff = dayDiff(todayStr, date);
+  if (date >= "2027-01-01") {
+    if (!Number.isFinite(diff) || diff < 0 || diff > 7) return { ok: false, error: "只接受今天起 7 天內的預訂" };
+    if (diff === 0) {
+      const ntp = nowTaipeiStr();
+      const nowMin = Number(ntp.slice(11, 13)) * 60 + Number(ntp.slice(14, 16));
+      if (nowMin >= 15 * 60) return { ok: false, error: "今天的預訂已截止（最晚下午 3 點前），請改訂明天或來電 " + SHOP_PHONE + "，謝謝" };
+    }
+  } else if (!Number.isFinite(diff) || diff < 1 || diff > 7) {
+    return { ok: false, error: "只接受明天起 7 天內的預訂，不接受當天點餐" };
+  }
   if (weekdayOf(date) === 0) return { ok: false, error: "禮拜日店休，請改選其他日期" };
   if (getClosedDates().indexOf(date) >= 0) return { ok: false, error: "這天店休，請改選其他日期" };
 
-  // 時間：17:00–23:00
+  // 時間：17:10–22:30（店主交代：17:00 做不出來、22:30 之後已收攤）
   const tmin = timeToMin(time);
-  if (!Number.isFinite(tmin) || tmin < 17 * 60 || tmin > 23 * 60) return { ok: false, error: "取餐時間只能選 17:00–23:00" };
+  if (!Number.isFinite(tmin) || tmin < 17 * 60 + 10 || tmin > 22 * 60 + 30 || tmin % 5 !== 0) return { ok: false, error: "取餐時間只能選 17:10–22:30" };
 
   // 價錢：後端驗算
   const total = computeTotal(b.items);
@@ -220,17 +274,23 @@ function submitOrder(b) {
     if (sameDay.filter(o => o.phone === phone).length >= 3) {
       return { ok: false, error: "這個手機號碼今天已經訂了 3 張，超過上限了" };
     }
-    // 與既有訂單至少間隔 10 分鐘
-    const clash = sameDay.some(o => Math.abs(timeToMin(o.time) - tmin) < 10);
+    // 與既有訂單前後 10 分鐘內都不能選（例：17:30 被訂，17:20–17:40 都不行）
+    const clash = sameDay.some(o => { const diff = tmin - timeToMin(o.time); return diff >= -15 && diff <= 10; });
     if (clash) {
-      return { ok: false, error: "這個時間跟別人的訂單太接近了（至少要隔 10 分鐘），請改選建議時間", suggestions: findSuggestions(sameDay, tmin) };
+      return { ok: false, error: "這個時間跟其他訂單太近了（15 分鐘內），請改選建議時間", suggestions: findSuggestions(sameDay, tmin) };
     }
     // 隨機六碼編號（不重複）
     const used = {};
     orders.forEach(o => used[o.code] = true);
     let code = "";
     do { code = String(100000 + Math.floor(Math.random() * 900000)); } while (used[code]);
-    ordersSheet().appendRow([code, name, phone, date, time, JSON.stringify(items), spice, total, "active", false, nowTaipeiStr(), ""]);
+    const osh = ordersSheet();
+    osh.appendRow([code, name, phone, date, time, JSON.stringify(items), spice, total, "active", false, nowTaipeiStr(), "", note]);
+    const lastRow = osh.getLastRow();
+    osh.getRange(lastRow, 3, 1, 3).setNumberFormat("@");
+    osh.getRange(lastRow, 3).setValue(phone);
+    osh.getRange(lastRow, 4).setValue(date);
+    osh.getRange(lastRow, 5).setValue(time);
     return { ok: true, code: code, total: total };
   } finally {
     lock.releaseLock();
@@ -238,15 +298,10 @@ function submitOrder(b) {
 }
 function findSuggestions(sameDay, tmin) {
   const taken = sameDay.map(o => timeToMin(o.time));
-  const okSlot = m => m >= 17 * 60 && m <= 23 * 60 && taken.every(t => Math.abs(t - m) >= 10);
+  const okSlot = m => m >= 17 * 60 + 10 && m <= 22 * 60 + 30 && taken.every(t => (m - t > 10) || (m - t < -15));
   const out = [];
-  [tmin - 15, tmin + 15].forEach(m => { if (okSlot(m)) out.push(minToTime(m)); });
-  if (!out.length) {
-    for (let d = 20; d <= 360 && !out.length; d += 5) {
-      if (okSlot(tmin - d)) out.push(minToTime(tmin - d));
-      else if (okSlot(tmin + d)) out.push(minToTime(tmin + d));
-    }
-  }
+  for (let d = 5; d <= 360; d += 5) { if (okSlot(tmin - d)) { out.push(minToTime(tmin - d)); break; } }
+  for (let d = 5; d <= 360; d += 5) { if (okSlot(tmin + d)) { out.push(minToTime(tmin + d)); break; } }
   return out;
 }
 function findOrder(code, phone) {
@@ -298,4 +353,70 @@ function setClosedDatesAction(b) {
   }
   setClosedDatesStore(list);
   return { ok: true, closedDates: list };
+}
+
+function addToBlacklist(b) {
+  const phone = String(b.phone || "").trim();
+  if (!/^09\d{8}$/.test(phone)) return { ok: false, error: "電話格式不對" };
+  const list = getBlacklist();
+  if (list.indexOf(phone) < 0) { list.push(phone); setBlacklistStore(list); }
+  return { ok: true, blacklist: list };
+}
+function removeFromBlacklist(b) {
+  const phone = String(b.phone || "").trim();
+  const list = getBlacklist().filter(p => p !== phone);
+  setBlacklistStore(list);
+  return { ok: true, blacklist: list };
+}
+
+function addExternalBooking(b) {
+  const date = String(b.date || ""), time = String(b.time || "");
+  if (!parseDateParts(date)) return { ok: false, error: "date 格式不對" };
+  if (!Number.isFinite(timeToMin(time))) return { ok: false, error: "time 格式不對" };
+  const label = String(b.label || "店內預訂");
+  const dup = readOrders().filter(o => o.status === "active" && o.date === date && o.time === time && o.code.indexOf("EXT-") === 0)[0];
+  if (dup) return { ok: true, alreadyExists: true };
+  const code = "EXT-" + date.replace(/-/g, "") + "-" + time.replace(":", "");
+  const osh = ordersSheet();
+  osh.appendRow([code, label, "0000000000", date, time, "[]", "不辣", 0, "active", true, nowTaipeiStr(), ""]);
+  const lastRow = osh.getLastRow();
+  osh.getRange(lastRow, 3, 1, 3).setNumberFormat("@");
+  osh.getRange(lastRow, 3).setValue("0000000000");
+  osh.getRange(lastRow, 4).setValue(date);
+  osh.getRange(lastRow, 5).setValue(time);
+  return { ok: true, code: code };
+}
+function removeExternalBooking(b) {
+  const date = String(b.date || ""), time = String(b.time || "");
+  const o = readOrders().filter(x => x.status === "active" && x.date === date && x.time === time && x.code.indexOf("EXT-") === 0)[0];
+  if (!o) return { ok: false, error: "找不到這筆外部預訂" };
+  ordersSheet().deleteRow(o.row);
+  return { ok: true };
+}
+
+// ---------- 訪客紀錄（客人頁面打開時回報，用來統計不重複訪客數） ----------
+function pingView(b) {
+  const vid = String(b && b.vid || "");
+  if (!/^v-[a-z0-9-]{6,40}$/i.test(vid) && !/^test-[a-z0-9-]{3,40}$/i.test(vid)) return { ok: false };
+  const sh = getSheet("views", ["time", "vid", "date"]);
+  sh.appendRow([nowTaipeiStr(), vid, todayTaipeiStr()]);
+  return { ok: true };
+}
+function getViewStats() {
+  const sh = getSheet("views", ["time", "vid", "date"]);
+  const rows = sh.getDataRange().getValues();
+  const today = todayTaipeiStr();
+  const firstSeen = {};
+  for (let i = 1; i < rows.length; i++) {
+    const vid = String(rows[i][1] || "");
+    if (!vid || vid.indexOf("test-") === 0) continue;
+    const d = rows[i][2] instanceof Date ? Utilities.formatDate(rows[i][2], TZ, "yyyy-MM-dd") : String(rows[i][2] || "");
+    if (!(vid in firstSeen) || d < firstSeen[vid]) firstSeen[vid] = d;
+  }
+  let totalUnique = 0, newToday = 0;
+  for (const vid in firstSeen) {
+    totalUnique++;
+    if (firstSeen[vid] === today) newToday++;
+  }
+  return { ok: true, totalUnique: totalUnique, newToday: newToday, date: today };
 }
