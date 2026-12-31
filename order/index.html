@@ -173,9 +173,9 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
   <section id="successPage" class="hidden">
     <div class="card">
       <h2 style="text-align:center">預訂成功！</h2>
-      <div style="text-align:center;font-size:16px">您的訂單編號是</div>
-      <div class="bigcode" id="okCode"></div>
-      <div style="text-align:center;font-size:16px;line-height:1.7">請把這組編號<strong>記住或截圖</strong>，<br>取消訂單的時候要用。</div>
+      <div style="text-align:center;font-size:21px;font-weight:700">取餐時，請報您的<strong>手機末三碼</strong></div>
+      <div class="bigcode" id="okLast3" style="font-size:76px;background:rgba(201,162,39,.14);border:2px solid var(--gold);border-radius:14px;padding:8px 0"></div>
+      <div style="text-align:center;font-size:16px;line-height:1.7">訂單編號<br><span id="okCode" style="font-size:30px;font-weight:800;letter-spacing:4px"></span><br>這組編號是<strong>查詢、取消訂單</strong>用的，取餐不用報。</div>
       <div class="summary" id="okSummary" style="margin-top:12px"></div>
     </div>
     <div class="card">
@@ -190,8 +190,8 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
     <div class="card">
       <h2>取消訂單</h2>
       <div style="font-size:15px;line-height:1.7">請輸入下單時拿到的訂單編號和手機號碼。取餐當天下午 3 點之前可以線上取消，超過時間請直接打電話到店裡：0925-068-086。</div>
-      <label for="cancelCode">訂單編號（六碼）</label>
-      <input id="cancelCode" type="tel" inputmode="numeric" maxlength="6" placeholder="例如 123456">
+      <label for="cancelCode">訂單編號（四碼）</label>
+      <input id="cancelCode" type="tel" inputmode="numeric" maxlength="6" placeholder="例如 1234">
       <label for="cancelPhone">手機號碼</label>
       <input id="cancelPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="09 開頭，共 10 碼">
       <div id="cancelMsg" class="msg"></div>
@@ -431,6 +431,7 @@ async function doSubmitOrder(p){
      
       return;
     }
+    document.getElementById("okLast3").textContent=phone.slice(-3);
     document.getElementById("okCode").textContent=d.code;
     document.getElementById("okSummary").innerHTML=
       "稱呼："+esc(name)+"<br>電話："+esc(phone)+"<br>取餐："+esc(date)+" "+esc(time)+
