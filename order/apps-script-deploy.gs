@@ -248,7 +248,7 @@ function submitOrder(b) {
     if (diff === 0) {
       const ntp = nowTaipeiStr();
       const nowMin = Number(ntp.slice(11, 13)) * 60 + Number(ntp.slice(14, 16));
-      if (nowMin >= 15 * 60) return { ok: false, error: "今天的預訂已截止（最晚下午 3 點前），請改訂明天或來電 " + SHOP_PHONE + "，謝謝" };
+      if (nowMin >= 15 * 60) return { ok: false, error: "今天的預訂已截止（最晚下午 3 點前），請改訂明天，謝謝" };
     }
   } else if (!Number.isFinite(diff) || diff < 1 || diff > 7) {
     return { ok: false, error: "只接受明天起 7 天內的預訂，不接受當天點餐" };
