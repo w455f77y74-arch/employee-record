@@ -56,8 +56,8 @@ input:focus{outline:2px solid #bfdbfe;border-color:#60a5fa}
 button{border:0;border-radius:9px;height:38px;padding:0 10px;font-size:14px;font-weight:700;cursor:pointer}
 .primary{background:var(--primary);color:#fff;width:100%;margin-top:12px}
 .blue{background:var(--accent);color:#fff}.light{background:#eef2f7;color:#111827}
-#amountKeypad button,#phoneKeypad button,#amountModal button{transition:filter .06s ease,transform .06s ease}
-#amountKeypad button:active,#phoneKeypad button:active,#amountModal button:active{filter:brightness(.8);transform:scale(.95)}
+#amountKeypad button,#phoneKeypad button,#amountModal button{transition:filter .06s ease,transform .06s ease,box-shadow .06s ease}
+#amountKeypad button:active,#phoneKeypad button:active,#amountModal button:active{filter:brightness(.8);transform:scale(.95);position:relative;z-index:2;box-shadow:0 0 0 3px #ffc400,0 0 16px 7px rgba(255,196,0,.95),0 0 32px 15px rgba(255,196,0,.5)}
 .danger{background:#fee2e2;color:#b91c1c}
 .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:6px}.toolbar button:last-child{grid-column:1 / -1}
 .hidden{display:none!important}
@@ -494,24 +494,8 @@ function calcAmount(raw){
   }catch(e){ return NaN; }
 }
 
-// 按鍵回饋：Android 用 vibrate；iPhone 用 iOS 17 switch 元件觸發小震動。另註冊 touchstart 讓 :active 在 iOS 生效（按鍵變深）。
+// 讓 :active 在 iOS 生效（按鍵變深＋周圍金光）
 document.addEventListener("touchstart",function(){},{passive:true});
-let _hapLabel=null;
-function haptic(){
-  try{ if(navigator.vibrate){ navigator.vibrate(8); return; } }catch(e){}
-  try{
-    if(!_hapLabel){
-      const inp=document.createElement("input");
-      inp.type="checkbox"; inp.setAttribute("switch","");
-      inp.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
-      _hapLabel=document.createElement("label");
-      _hapLabel.style.cssText="position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
-      _hapLabel.appendChild(inp);
-      document.body.appendChild(_hapLabel);
-    }
-    _hapLabel.click();
-  }catch(e){}
-}
 
 function showKeypad(){
   document.getElementById("phoneKeypad").style.display="none";
@@ -529,25 +513,21 @@ function showPhoneKeypad(){
 }
 
 function phoneKeypadInput(ch){
-  haptic();
   const el=document.getElementById("phone3");
   if(el.value.length>=3) return;
   el.value=el.value+ch;
 }
 
 function phoneKeypadBackspace(){
-  haptic();
   const el=document.getElementById("phone3");
   el.value=el.value.slice(0,-1);
 }
 
 function phoneKeypadClear(){
-  haptic();
   document.getElementById("phone3").value="";
 }
 
 function keypadInput(ch){
-  haptic();
   const el=document.getElementById("amount");
   const cur=el.value.trim();
   if((ch==="0"||ch==="00")&&(cur===""||cur.endsWith("+"))) return;
@@ -558,7 +538,6 @@ function keypadInput(ch){
 }
 
 function keypadBackspace(){
-  haptic();
   const el=document.getElementById("amount");
   el.value=el.value.trim().slice(0,-1);
   updateAmountPreview();
@@ -1067,7 +1046,6 @@ function editAmount(id){
   document.getElementById("amountModal").classList.remove("hidden");
 }
 function amountKeypadInput(ch){
-  haptic();
   const el=document.getElementById("amountEdit");
   const cur=el.value.trim();
   if((ch==="0"||ch==="00")&&(cur===""||cur.endsWith("+"))) return;
@@ -1076,13 +1054,11 @@ function amountKeypadInput(ch){
   updateAmountEditPreview();
 }
 function amountKeypadBackspace(){
-  haptic();
   const el=document.getElementById("amountEdit");
   el.value=el.value.trim().slice(0,-1);
   updateAmountEditPreview();
 }
 function amountKeypadClear(){
-  haptic();
   document.getElementById("amountEdit").value="";
   updateAmountEditPreview();
 }
